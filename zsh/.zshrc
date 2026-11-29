@@ -1,6 +1,13 @@
 # zsh/.zshrc
 # Gruvbox-themed ZSH config — conda-first, with GPU monitoring and SLURM tools.
-# Requires: Oh My Zsh, Zinit, fzf, zoxide, Oh My Posh, conda/miniconda.
+# Works unchanged on Ubuntu and macOS.
+# Requires: Oh My Zsh, Zinit, fzf, zoxide, Oh My Posh, conda (Miniforge or Miniconda).
+#
+# Do not run `conda init`: this file loads conda itself (see "Conda" below), and
+# `conda init` would append a block with your machine's paths into the repository.
+
+# ====== OS detection ======
+[[ "$OSTYPE" == darwin* ]] && IS_MAC=1 || IS_MAC=0
 
 # ====== Oh My Zsh ======
 export ZSH="$HOME/.oh-my-zsh"
@@ -13,6 +20,25 @@ source $ZSH/oh-my-zsh.sh
 # ====== Editor ======
 export EDITOR="nvim"
 export VISUAL="nvim"
+
+# ====== PATH ======
+# Local binaries
+export PATH="$HOME/.local/bin:$PATH"
+
+# Rust
+[[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
+
+# Tmuxifier
+export PATH="$HOME/.tmuxifier/bin:$PATH"
+
+# Homebrew (prepended last, so brew's tools win over older copies elsewhere)
+if [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
+    eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+elif [[ -x /opt/homebrew/bin/brew ]]; then        # macOS, Apple Silicon
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+elif [[ -x /usr/local/bin/brew ]]; then           # macOS, Intel
+    eval "$(/usr/local/bin/brew shellenv)"
+fi
 
 # ====== Zinit Plugin Manager ======
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
@@ -48,53 +74,42 @@ HISTDUP=erase
 setopt appendhistory sharehistory hist_ignore_space
 setopt hist_ignore_all_dups hist_save_no_dups hist_find_no_dups
 
+# ====== ls: GNU flavour everywhere ======
+# macOS ships BSD ls (different flags, no LS_COLORS). With coreutils from the
+# Brewfile, `gls` is GNU ls, so colors and previews look the same as on Linux.
+if (( IS_MAC )) && command -v gls &>/dev/null; then
+    _LS=gls
+elif (( IS_MAC )); then
+    _LS=ls; export CLICOLOR=1
+else
+    _LS=ls
+fi
+command -v dircolors &>/dev/null && eval "$(dircolors -b)"
+command -v gdircolors &>/dev/null && eval "$(gdircolors -b)"
+
 # ====== Completion Styling ======
 zstyle ":completion:*" matcher-list "m:{a-zA-Z}={A-Za-z}"
 zstyle ":completion:*" list-colors "${(s.:.)LS_COLORS}"
 zstyle ":completion:*" menu no
-zstyle ":fzf-tab:complete:cd:*" fzf-preview "ls --color $realpath"
-zstyle ":fzf-tab:__complete:__zoxide_z:*" fzf-preview "ls --color $realpath"
-
-# ====== PATH ======
-# Local binaries
-export PATH="$HOME/.local/bin:$PATH"
-
-# Rust
-[[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
-
-# Tmuxifier
-export PATH="$HOME/.tmuxifier/bin:$PATH"
-
-# Homebrew (Linux)
-if [[ -d "/home/linuxbrew/.linuxbrew" ]]; then
-    eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-# Homebrew (macOS)
-elif [[ -d "/opt/homebrew" ]]; then
-    eval "$(/opt/homebrew/bin/brew shellenv)"
-fi
+# \$realpath must reach fzf-tab unexpanded: it is filled in for each candidate
+zstyle ":fzf-tab:complete:cd:*" fzf-preview "$_LS --color \$realpath"
+zstyle ":fzf-tab:__complete:__zoxide_z:*" fzf-preview "$_LS --color \$realpath"
 
 # ====== Conda ======
-# Detect conda installation in common locations
-if [[ -d "$HOME/miniconda3" ]]; then
-    __conda_setup="$('$HOME/miniconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-elif [[ -d "$HOME/anaconda3" ]]; then
-    __conda_setup="$('$HOME/anaconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-fi
-
-if [[ -n "$__conda_setup" ]]; then
-    if [ $? -eq 0 ]; then
-        eval "$__conda_setup"
-    else
-        # Fallback: source conda.sh directly
-        for conda_path in "$HOME/miniconda3" "$HOME/anaconda3"; do
-            if [[ -f "$conda_path/etc/profile.d/conda.sh" ]]; then
-# . "$conda_path/etc/profile.d/conda.sh"  # commented out by conda initialize
-                break
-            fi
-        done
+# Finds conda wherever the installers put it, on any machine and any username.
+for _conda_root in "$HOME/miniforge3" "$HOME/miniconda3" "$HOME/anaconda3"; do
+    if [[ -x "$_conda_root/bin/conda" ]]; then
+        if _conda_hook="$("$_conda_root/bin/conda" shell.zsh hook 2>/dev/null)"; then
+            eval "$_conda_hook"
+        elif [[ -f "$_conda_root/etc/profile.d/conda.sh" ]]; then
+            . "$_conda_root/etc/profile.d/conda.sh"
+        else
+            export PATH="$_conda_root/bin:$PATH"
+        fi
+        break
     fi
-fi
-unset __conda_setup
+done
+unset _conda_root _conda_hook
 
 # ====== Shell Integrations ======
 # Oh My Posh prompt (Gruvbox Material themed)
@@ -114,10 +129,10 @@ eval "$(zoxide init --cmd cd zsh)"
 [[ -f ~/.local/bin/private_aliases ]] && . ~/.local/bin/private_aliases
 
 # Navigation
-alias ls="ls --color=auto"
-alias ll="ls -alF --color=auto"
-alias la="ls -A --color=auto"
-alias l="ls -CF --color=auto"
+alias ls="$_LS --color=auto"
+alias ll="$_LS -alF --color=auto"
+alias la="$_LS -A --color=auto"
+alias l="$_LS -CF --color=auto"
 alias e="exit"
 alias c="clear"
 
@@ -133,7 +148,11 @@ alias edit-zsh="nvim ~/.zshrc"
 alias htop="btop"
 
 # Kitty update
-alias update-kitty="curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin"
+if (( IS_MAC )); then
+    alias update-kitty="brew upgrade --cask kitty"
+else
+    alias update-kitty="curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin"
+fi
 
 # ====== Conda Helpers ======
 # Quick environment creation for ML projects
@@ -167,22 +186,36 @@ alias sgpu2="srun --gres=gpu:2 --time=4:00:00 --pty bash"
 alias sacct-me="sacct -u $USER --format=JobID,JobName,Partition,State,ExitCode,Elapsed,MaxRSS,MaxVMSize"
 
 # ====== SSHFS Helpers ======
-# Mount a remote project directory
+# Mount a remote project directory. On macOS this needs macFUSE + sshfs-mac
+# (new-config.md, "Mounting cluster projects on macOS").
 sshfs-mount() {
     local remote="$1"  # e.g., user@server:/path/to/project
     local local_dir="$2"  # e.g., ~/Documents/ProjectName
     mkdir -p "$local_dir"
+    local extra=()
+    # Name the volume in Finder, and keep Finder's .DS_Store/._ files off the server
+    (( IS_MAC )) && extra=(-o "volname=${local_dir:t}" -o noappledouble)
     sshfs "$remote" "$local_dir" \
         -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3 \
-        -o cache=yes,kernel_cache,compression=no
-    echo "Mounted $remote → $local_dir"
+        -o cache=yes,kernel_cache,compression=no "${extra[@]}" \
+        && echo "Mounted $remote → $local_dir"
 }
 
 # Unmount a local SSHFS mount
 sshfs-umount() {
-    fusermount -u "$1" 2>/dev/null || umount "$1"
+    if (( IS_MAC )); then
+        umount "$1" 2>/dev/null || diskutil unmount force "$1"
+    else
+        fusermount -u "$1" 2>/dev/null || umount "$1"
+    fi
     echo "Unmounted $1"
 }
+
+# ====== Python: conda envs only ======
+# Python adds ~/.local/lib/pythonX.Y/site-packages (filled by `pip install --user`)
+# to EVERY interpreter of version X.Y, conda envs included: a py3.10 env would
+# silently import whatever was once installed there. Turn that directory off.
+export PYTHONNOUSERSITE=1
 
 # ====== Cache Directories ======
 # HuggingFace, PyTorch, and pip caches (local machine defaults)
@@ -192,22 +225,15 @@ export PIP_CACHE_DIR="${PIP_CACHE_DIR:-$HOME/.cache/pip}"
 
 # ====== Boot Cleanup (Ubuntu) ======
 # Run before apt upgrades when /boot fills up
-alias boot-cleanup="sudo bash $HOME/dotfiles/scripts/boot-cleanup.sh"
+(( IS_MAC )) || alias boot-cleanup="sudo bash $HOME/dotfiles/scripts/boot-cleanup.sh"
 
-# >>> conda initialize >>>
-# !! Contents within this block are managed by 'conda init' !!
-__conda_setup="$('/home/madjakul/miniconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-if [ $? -eq 0 ]; then
-    eval "$__conda_setup"
-else
-    if [ -f "/home/madjakul/miniconda3/etc/profile.d/conda.sh" ]; then
-        . "/home/madjakul/miniconda3/etc/profile.d/conda.sh"
-    else
-        export PATH="/home/madjakul/miniconda3/bin:$PATH"
-    fi
-fi
-unset __conda_setup
-# <<< conda initialize <<<
+# ====== Homelab ======
+# Toolbox shortcuts (scrub, meta, tint, shrink, ocr, toolson) and `hl`.
+# Both only need the SSH hosts that scripts/setup-homelab.sh writes.
+for _f in ~/.config/zsh/homelab-tools.zsh ~/.config/zsh/homelab.zsh; do
+    [[ -r $_f ]] && source $_f
+done
+unset _f
 
 # ====== PATH Sanity ======
 # Nested shells (tmux panes, editor terminals) re-run this file and re-prepend
@@ -217,4 +243,3 @@ if [[ -n "$CONDA_PREFIX" ]]; then
     path=("$CONDA_PREFIX/bin" ${(@)path:#$CONDA_PREFIX/bin})
 fi
 typeset -U path
-

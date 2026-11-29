@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/setup-slurm.sh
-# Bootstrap a fresh SLURM compute server with Miniconda, cache dirs, and CLI tools.
+# Bootstrap a fresh SLURM compute server with Miniforge (conda), cache dirs, and CLI tools.
 # Designed for /lustre or /scratch work directories where $HOME has limited quota.
 #
 # Usage:
@@ -9,7 +9,8 @@
 #
 # What it does:
 #   1. Cleans any existing conda/cache from $HOME and $WORK_DIR
-#   2. Installs Miniconda to $WORK_DIR
+#   2. Installs Miniforge to $WORK_DIR (conda-forge: no Anaconda ToS prompt,
+#      which would make the non-interactive `conda create` below fail)
 #   3. Configures conda package/env dirs on work filesystem
 #   4. Sets up HuggingFace, PyTorch, pip, and Ray cache dirs
 #   5. Installs a "cli" environment with useful tools (ipython, gpustat, etc.)
@@ -50,18 +51,19 @@ echo
 # ====== 1. Clean existing installations ======
 echo "--- Cleaning old installations ---"
 cd ~
-rm -rf miniconda3 .conda .condarc .cache/pip .cache/huggingface .local/share/pip 2>/dev/null || true
+rm -rf miniconda3 miniforge3 .conda .condarc .cache/pip .cache/huggingface .local/share/pip 2>/dev/null || true
 
 mkdir -p "$WORK_DIR"
 cd "$WORK_DIR"
-rm -rf miniconda3 conda pip_cache hf_cache torch_cache ray_cache 2>/dev/null || true
+rm -rf miniconda3 miniforge3 conda pip_cache hf_cache torch_cache ray_cache 2>/dev/null || true
 
 # ====== 2. Install Miniconda ======
-echo "--- Installing Miniconda ---"
+echo "--- Installing Miniforge ---"
 cd "$WORK_DIR"
-wget -q https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O miniconda.sh
-bash miniconda.sh -b -p "$WORK_DIR/miniconda3"
-rm miniconda.sh
+# uname -m: x86_64 nodes, and aarch64 ones (Grace Hopper partitions) alike
+wget -q "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-$(uname -m).sh" -O miniforge.sh
+bash miniforge.sh -b -p "$WORK_DIR/miniconda3"   # keeps the miniconda3 path the rest of this script and old jobs use
+rm miniforge.sh
 
 # Initialize conda for bash
 "$WORK_DIR/miniconda3/bin/conda" init bash

@@ -1,22 +1,28 @@
 #!/usr/bin/env bash
 # install.macos.sh
-# Full workspace installation for macOS (Apple Silicon + Intel).
+# Full workspace installation for macOS (Apple Silicon and Intel). Safe to run again:
+# every step skips what is already there.
 #
-# Strategy for package sources:
-#   brew:  Almost everything (macOS standard)
-#   conda: Python environments and ML packages
-#   curl:  Rust, Oh My Zsh (official install methods)
+# Where things come from:
+#   Xcode Command Line Tools: git, make, clang (Apple's compilers)
+#   Homebrew (Brewfile):      every CLI tool and app, see ~/dotfiles/Brewfile
+#   Miniforge:                conda + the base Python; your projects get their own envs
+#   curl:                     Rust (rustup), Oh My Zsh (their official installers)
 #
 # Usage: bash install.macos.sh
+#    or: bash <(curl -fsSL https://raw.githubusercontent.com/Madjakul/dotfiles/main/install.macos.sh)
+#
+# Written for the bash 3.2 that ships with macOS.
 
 set -euo pipefail
 
-# ====== Helper Functions ======
+DOTFILES="$HOME/dotfiles"
+REPO="https://github.com/Madjakul/dotfiles.git"
+
 step_msg()    { printf "\033[36;1m→ %s...\033[0m\n" "$1"; }
 success_msg() { printf "\033[32;1m✓ %s\033[0m\n" "$1"; }
 warn_msg()    { printf "\033[33;1m⚠ %s\033[0m\n" "$1"; }
 
-# ====== Banner ======
 printf "\n"
 printf "\033[36;1m██████╗  ██████╗ ████████╗███████╗██╗██╗     ███████╗███████╗\n"
 printf "\033[36;1m██╔══██╗██╔═══██╗╚══██╔══╝██╔════╝██║██║     ██╔════╝██╔════╝\n"
@@ -27,205 +33,143 @@ printf "\033[36;1m╚═════╝  ╚═════╝    ╚═╝   �
 printf "\033[0m\n"
 printf "\033[35;1mmacOS Workspace Installer\033[0m\n\n"
 
+[[ "$(uname)" == "Darwin" ]] || { echo "This is the macOS installer; use install.ubuntu.sh on Linux."; exit 1; }
+
 
 # ══════════════════════════════════════════════════════════════
-# XCODE COMMAND LINE TOOLS
+# XCODE COMMAND LINE TOOLS (git, make, compilers)
 # ══════════════════════════════════════════════════════════════
 if ! xcode-select -p &>/dev/null; then
-    step_msg "Installing Xcode Command Line Tools"
-    xcode-select --install
-    echo "Press Enter after Xcode CLT installation completes..."
-    read -r
+    step_msg "Installing Xcode Command Line Tools (a dialog opens: click Install)"
+    xcode-select --install || true
+    until xcode-select -p &>/dev/null; do sleep 10; done
 fi
+success_msg "Xcode Command Line Tools present"
 
 
 # ══════════════════════════════════════════════════════════════
-# HOMEBREW
+# DOTFILES (cloned first: the Brewfile lives in it)
 # ══════════════════════════════════════════════════════════════
-if ! command -v brew &>/dev/null; then
-    step_msg "Installing Homebrew"
-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    # Apple Silicon vs Intel
-    if [[ -d "/opt/homebrew" ]]; then
-        eval "$(/opt/homebrew/bin/brew shellenv)"
-    else
-        eval "$(/usr/local/bin/brew shellenv)"
-    fi
-else
-    step_msg "Updating Homebrew"
-    brew update --force --quiet && brew upgrade --quiet
-fi
-
-step_msg "Installing Homebrew packages"
-brew tap jesseduffield/lazygit 2>/dev/null || true
-brew trust jesseduffield/lazygit 2>/dev/null || true
-brew tap jandedobbeleer/oh-my-posh 2>/dev/null || true
-brew trust jandedobbeleer/oh-my-posh 2>/dev/null || true
-brew install \
-    git \
-    curl \
-    zsh \
-    stow \
-    neovim \
-    node \
-    tmux \
-    fzf \
-    ripgrep \
-    fd \
-    btop \
-    sshfs \
-    luarocks \
-    jesseduffield/lazygit/lazygit
-
-# oh-my-posh via brew on macOS (curl as fallback)
-step_msg "Installing Oh My Posh"
-if ! command -v oh-my-posh &>/dev/null; then
-    brew install jandedobbeleer/oh-my-posh/oh-my-posh 2>/dev/null || \
-        curl -s https://ohmyposh.dev/install.sh | bash -s
-else
-    success_msg "Oh My Posh already installed"
-fi
-
-# tree-sitter CLI (required by nvim-treesitter to build parsers)
-step_msg "Installing tree-sitter CLI"
-if ! command -v tree-sitter &>/dev/null; then
-    if cargo install tree-sitter-cli 2>/dev/null; then
-        success_msg "tree-sitter-cli installed via cargo"
-    else
-        warn_msg "Cargo build failed, trying npm"
-        npm install -g tree-sitter-cli
-    fi
-else
-    success_msg "tree-sitter CLI already installed"
-fi
-
-# Kitty via brew cask on macOS (better integration than curl)
-step_msg "Installing Kitty"
-brew install --cask kitty 2>/dev/null || success_msg "Kitty already installed"
-
-# Font via brew cask
-step_msg "Installing RobotoMono Nerd Font"
-brew install --cask font-roboto-mono-nerd-font 2>/dev/null || brew upgrade --cask font-roboto-mono-nerd-font 2>/dev/null || success_msg "Font already up to date"
-
-
-# ══════════════════════════════════════════════════════════════
-# CONDA
-# ══════════════════════════════════════════════════════════════
-if ! command -v conda &>/dev/null; then
-    step_msg "Installing Miniconda"
-    # Detect architecture
-    if [[ "$(uname -m)" == "arm64" ]]; then
-        CONDA_URL="https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-arm64.sh"
-    else
-        CONDA_URL="https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-x86_64.sh"
-    fi
-    wget -q "$CONDA_URL" -O /tmp/miniconda.sh
-    bash /tmp/miniconda.sh -b -p "$HOME/miniconda3"
-    rm /tmp/miniconda.sh
-    "$HOME/miniconda3/bin/conda" init zsh
-    "$HOME/miniconda3/bin/conda" config --set auto_activate_base true
-    success_msg "Miniconda installed"
-else
-    success_msg "Conda already installed"
-fi
-
-# Install gpustat in base env + set default packages for new envs
-step_msg "Configuring conda defaults"
-CONDA_BIN="${HOME}/miniconda3/bin/conda"
-if [[ -f "$CONDA_BIN" ]]; then
-    "$CONDA_BIN" run -n base pip install --quiet gpustat 2>/dev/null || true
-    "$CONDA_BIN" config --add create_default_packages gpustat 2>/dev/null || true
-    "$CONDA_BIN" config --add create_default_packages ipython 2>/dev/null || true
-fi
-
-
-# ══════════════════════════════════════════════════════════════
-# CURL-INSTALLED
-# ══════════════════════════════════════════════════════════════
-
-# Rust
-if ! command -v cargo &>/dev/null; then
-    step_msg "Installing Rust"
-    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-    . "$HOME/.cargo/env"
-else
-    success_msg "Rust already installed"
-fi
-
-# Oh My Zsh
-if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
-    step_msg "Installing Oh My Zsh"
-    RUNZSH=no sh -c "$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-else
-    success_msg "Oh My Zsh already installed"
-fi
-
-# Zoxide
-if ! command -v zoxide &>/dev/null; then
-    step_msg "Installing Zoxide"
-    brew install zoxide
-else
-    success_msg "Zoxide already installed"
-fi
-
-
-# ══════════════════════════════════════════════════════════════
-# TMUX PLUGINS
-# ══════════════════════════════════════════════════════════════
-if [[ ! -d "$HOME/.tmux/plugins/tpm" ]]; then
-    step_msg "Installing TPM"
-    git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
-else
-    success_msg "TPM already installed"
-fi
-
-if [[ ! -d "$HOME/.tmuxifier" ]]; then
-    step_msg "Installing Tmuxifier"
-    git clone https://github.com/jimeh/tmuxifier.git "$HOME/.tmuxifier"
-else
-    success_msg "Tmuxifier already installed"
-fi
-
-
-# ══════════════════════════════════════════════════════════════
-# ZSH CONFIGURATION
-# ══════════════════════════════════════════════════════════════
-step_msg "Configuring ZSH"
-mkdir -p "$HOME/.local/bin"
-touch "$HOME/.local/bin/private_aliases"
-chmod u+x "$HOME/.local/bin/private_aliases"
-
-
-# ══════════════════════════════════════════════════════════════
-# DOTFILES
-# ══════════════════════════════════════════════════════════════
-if [[ ! -d "$HOME/dotfiles" ]]; then
+if [[ ! -d "$DOTFILES/.git" ]]; then
     step_msg "Cloning dotfiles"
-    git clone https://github.com/Madjakul/dotfiles.git "$HOME/dotfiles"
+    git clone "$REPO" "$DOTFILES"
 else
     success_msg "Dotfiles already cloned"
 fi
 
-step_msg "Stowing dotfiles"
-cd "$HOME/dotfiles"
-for dir in kitty ohmyposh nvim ruff tmux zsh; do
-    if [[ -d "$dir" ]]; then
-        stow --restow "$dir" 2>/dev/null || warn_msg "Could not stow $dir"
-    fi
-done
 
-# Copy tmuxifier layouts
-step_msg "Installing tmuxifier layouts"
-mkdir -p "$HOME/.tmuxifier/layouts"
-cp -f "$HOME/dotfiles/tmuxifier-layouts/"*.sh "$HOME/.tmuxifier/layouts/" 2>/dev/null || true
+# ══════════════════════════════════════════════════════════════
+# HOMEBREW + BREWFILE
+# ══════════════════════════════════════════════════════════════
+if [[ -x /opt/homebrew/bin/brew ]]; then
+    BREW=/opt/homebrew/bin/brew
+elif [[ -x /usr/local/bin/brew ]]; then
+    BREW=/usr/local/bin/brew
+else
+    step_msg "Installing Homebrew (asks for your password)"
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    if [[ -x /opt/homebrew/bin/brew ]]; then BREW=/opt/homebrew/bin/brew; else BREW=/usr/local/bin/brew; fi
+fi
+eval "$("$BREW" shellenv)"
 
-# Install tmux plugins (needs ~/.tmux.conf, so must run after stow)
-step_msg "Installing tmux plugins via TPM"
-"$HOME/.tmux/plugins/tpm/bin/install_plugins" || warn_msg "TPM install failed (run Ctrl-a I in tmux later)"
+step_msg "Updating Homebrew"
+brew update --quiet
+
+step_msg "Installing everything in the Brewfile (first run takes a while)"
+brew bundle --file "$DOTFILES/Brewfile" || warn_msg "Some Brewfile entries failed; rerun: brew bundle --file ~/dotfiles/Brewfile"
 
 
 # ══════════════════════════════════════════════════════════════
-# NEOVIM: Headless first-run
+# CONDA (Miniforge): the only Python you use
+# ══════════════════════════════════════════════════════════════
+# Miniforge = conda preconfigured for conda-forge. No Anaconda Terms-of-Service
+# prompt, no licence question for large institutions, native arm64 builds.
+# We do NOT run `conda init`: ~/.zshrc already loads conda, and `conda init` would
+# write a block into ~/.zshrc, which is a link into this repository.
+CONDA_ROOT=""
+for d in "$HOME/miniforge3" "$HOME/miniconda3" "$HOME/anaconda3"; do
+    [[ -x "$d/bin/conda" ]] && { CONDA_ROOT="$d"; break; }
+done
+if [[ -z "$CONDA_ROOT" ]]; then
+    step_msg "Installing Miniforge"
+    CONDA_ROOT="$HOME/miniforge3"
+    installer="$(mktemp -d)/miniforge.sh"
+    curl -fsSL "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-MacOSX-$(uname -m).sh" -o "$installer"
+    bash "$installer" -b -p "$CONDA_ROOT"
+    rm -f "$installer"
+    success_msg "Miniforge installed in ${CONDA_ROOT/#$HOME/\~}"
+else
+    success_msg "Conda already installed in ${CONDA_ROOT/#$HOME/\~}"
+fi
+
+step_msg "Configuring conda"
+CONDA_BIN="$CONDA_ROOT/bin/conda"
+# `base` is your default Python; every project gets its own env (cenv NAME python=3.12)
+"$CONDA_BIN" config --set auto_activate true 2>/dev/null \
+    || "$CONDA_BIN" config --set auto_activate_base true
+"$CONDA_BIN" config --set changeps1 false        # Oh My Posh already shows the env
+# Every new env starts with ipython (gpustat is useless on a Mac: no NVIDIA GPU)
+"$CONDA_BIN" config --remove create_default_packages gpustat 2>/dev/null || true
+"$CONDA_BIN" config --show create_default_packages 2>/dev/null | grep -q ipython \
+    || "$CONDA_BIN" config --add create_default_packages ipython
+
+
+# ══════════════════════════════════════════════════════════════
+# RUST + OH MY ZSH (official installers)
+# ══════════════════════════════════════════════════════════════
+if [[ ! -x "$HOME/.cargo/bin/cargo" ]]; then
+    step_msg "Installing Rust"
+    # --no-modify-path: ~/.zshrc already sources ~/.cargo/env
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+else
+    success_msg "Rust already installed"
+fi
+. "$HOME/.cargo/env"
+
+if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
+    step_msg "Installing Oh My Zsh"
+    # KEEP_ZSHRC: never write its template ~/.zshrc; CHSH: zsh is already the macOS default
+    RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
+        sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+else
+    success_msg "Oh My Zsh already installed"
+fi
+
+
+# ══════════════════════════════════════════════════════════════
+# TMUX: plugin manager, layouts, terminfo
+# ══════════════════════════════════════════════════════════════
+[[ -d "$HOME/.tmux/plugins/tpm" ]] || git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
+[[ -d "$HOME/.tmuxifier" ]]        || git clone https://github.com/jimeh/tmuxifier.git "$HOME/.tmuxifier"
+
+# macOS ships a 2009 terminfo database without tmux-256color. Without this entry,
+# Apple's own tools (less, man, top) misbehave inside tmux. Compile it from brew's ncurses.
+if ! infocmp tmux-256color &>/dev/null; then
+    step_msg "Installing the tmux-256color terminfo entry"
+    tmp="$(mktemp)"
+    "$(brew --prefix ncurses)/bin/infocmp" -x tmux-256color > "$tmp"
+    /usr/bin/tic -x -o "$HOME/.terminfo" "$tmp"
+    rm -f "$tmp"
+fi
+
+
+# ══════════════════════════════════════════════════════════════
+# LINK THE DOTFILES
+# ══════════════════════════════════════════════════════════════
+step_msg "Linking dotfiles (conflicting files are backed up, not deleted)"
+touch "$HOME/.local/bin/private_aliases" 2>/dev/null || { mkdir -p "$HOME/.local/bin"; touch "$HOME/.local/bin/private_aliases"; }
+chmod 600 "$HOME/.local/bin/private_aliases"
+DOTFILES="$DOTFILES" bash "$DOTFILES/scripts/stow-all.sh"
+
+mkdir -p "$HOME/.tmuxifier/layouts"
+cp -f "$DOTFILES/tmuxifier-layouts/"*.sh "$HOME/.tmuxifier/layouts/" 2>/dev/null || true
+
+step_msg "Installing tmux plugins"
+"$HOME/.tmux/plugins/tpm/bin/install_plugins" >/dev/null || warn_msg "TPM failed (press Ctrl-a I inside tmux later)"
+
+
+# ══════════════════════════════════════════════════════════════
+# NEOVIM: plugins and parsers, headless
 # ══════════════════════════════════════════════════════════════
 step_msg "Installing Neovim plugins (headless)"
 nvim --headless "+Lazy! sync" +qa 2>/dev/null || true
@@ -237,13 +181,21 @@ nvim --headless \
 
 
 # ══════════════════════════════════════════════════════════════
-# MACOS-SPECIFIC TWEAKS
+# MACOS SETTINGS (each line is reversible with `defaults delete ...`)
 # ══════════════════════════════════════════════════════════════
-step_msg "Applying macOS tweaks"
-defaults write NSGlobalDomain KeyRepeat -int 2
+step_msg "Applying macOS settings"
+defaults write NSGlobalDomain KeyRepeat -int 2                 # fast key repeat (hjkl in Neovim)
 defaults write NSGlobalDomain InitialKeyRepeat -int 15
-defaults write com.apple.finder AppleShowAllFiles -bool true
-killall Finder 2>/dev/null || true
+defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false   # holding j repeats j instead of showing accents
+defaults write NSGlobalDomain AppleShowAllExtensions -bool true
+defaults write com.apple.finder AppleShowAllFiles -bool true   # dotfiles visible (Cmd-Shift-. toggles)
+defaults write com.apple.finder ShowPathbar -bool true
+defaults write com.apple.finder FXPreferredViewStyle -string "Nlsv"  # list view
+defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true  # no .DS_Store on SSHFS/SMB mounts
+defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true
+mkdir -p "$HOME/Pictures/Screenshots"
+defaults write com.apple.screencapture location -string "$HOME/Pictures/Screenshots"
+killall Finder SystemUIServer 2>/dev/null || true
 
 
 # ══════════════════════════════════════════════════════════════
@@ -252,9 +204,10 @@ killall Finder 2>/dev/null || true
 echo
 success_msg "Installation complete!"
 echo
-echo "Next steps:"
-echo "  1. Restart your terminal (or run: exec zsh)"
-echo "  2. Open Neovim to verify plugins loaded"
-echo "  3. Set ANTHROPIC_API_KEY in ~/.local/bin/private_aliases"
-echo "  4. Run: bash ~/dotfiles/scripts/dry-run.sh"
+echo "Next steps (new-config.md explains each one):"
+echo "  1. Quit Terminal, open Kitty (Spotlight: Cmd-Space, type kitty)"
+echo "  2. Put your secrets in ~/.local/bin/private_aliases (ANTHROPIC_API_KEY, OBSIDIAN_VAULT, ...)"
+echo "  3. Restore your SSH keys into ~/.ssh, then: bash ~/dotfiles/scripts/setup-homelab.sh"
+echo "  4. Open Tailscale from Applications and sign in"
+echo "  5. Check everything: bash ~/dotfiles/scripts/dry-run.sh"
 echo

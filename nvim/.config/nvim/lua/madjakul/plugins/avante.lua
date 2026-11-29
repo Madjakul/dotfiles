@@ -14,11 +14,12 @@ return {
         providers = {
             claude = {
                 endpoint = "https://api.anthropic.com",
-                model = "claude-sonnet-4-20250514",
-                timeout = 30000,
+                -- Current Sonnet. Sampling parameters (temperature, top_p) are
+                -- rejected with a 400 by current models: do not add them back.
+                model = "claude-sonnet-5-5",
+                timeout = 60000,
                 extra_request_body = {
-                    temperature = 0,
-                    max_tokens = 8192,
+                    max_tokens = 16000,
                 },
             },
             -- Copilot as a fallback (switch with :Avante provider copilot)

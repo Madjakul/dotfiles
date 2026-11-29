@@ -48,11 +48,8 @@ else
 fi
 
 step_msg "Installing Homebrew packages"
-brew tap jesseduffield/lazygit 2>/dev/null || true
-brew trust jesseduffield/lazygit 2>/dev/null || true
-brew install \
-    neovim node fzf tmux \
-    jesseduffield/lazygit/lazygit
+# All from homebrew-core: no third-party tap to trust (Homebrew 6 tap trust)
+brew install neovim node fzf tmux lazygit
 
 # oh-my-posh via official install (brew cask can have sha256 issues)
 step_msg "Installing Oh My Posh"
@@ -67,29 +64,38 @@ fi
 # ══════════════════════════════════════════════════════════════
 # CONDA
 # ══════════════════════════════════════════════════════════════
-if ! command -v conda &>/dev/null; then
-    step_msg "Installing Miniconda"
-    wget -q https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O /tmp/miniconda.sh
-    bash /tmp/miniconda.sh -b -p "$HOME/miniconda3"
-    rm /tmp/miniconda.sh
-    "$HOME/miniconda3/bin/conda" init zsh
-    "$HOME/miniconda3/bin/conda" config --set auto_activate_base true
-    success_msg "Miniconda installed"
+# An existing Miniconda/Anaconda is kept. A fresh machine gets Miniforge: conda
+# preconfigured for conda-forge, without Anaconda's Terms-of-Service prompt.
+# No `conda init`: ~/.zshrc loads conda itself, and `conda init` would write a
+# block into ~/.zshrc, which is a link into this repository.
+CONDA_ROOT=""
+for d in "$HOME/miniforge3" "$HOME/miniconda3" "$HOME/anaconda3"; do
+    [[ -x "$d/bin/conda" ]] && { CONDA_ROOT="$d"; break; }
+done
+if [[ -z "$CONDA_ROOT" ]]; then
+    step_msg "Installing Miniforge"
+    CONDA_ROOT="$HOME/miniforge3"
+    wget -q "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-$(uname -m).sh" -O /tmp/miniforge.sh
+    bash /tmp/miniforge.sh -b -p "$CONDA_ROOT"
+    rm /tmp/miniforge.sh
+    success_msg "Miniforge installed"
 else
-    success_msg "Conda already installed"
+    success_msg "Conda already installed in $CONDA_ROOT"
 fi
+CONDA_BIN="$CONDA_ROOT/bin/conda"
+"$CONDA_BIN" config --set auto_activate true 2>/dev/null \
+    || "$CONDA_BIN" config --set auto_activate_base true
 
-# Install gpustat in base env (avoids needing brew python + pip)
-step_msg "Installing gpustat and CLI tools in conda base"
-CONDA_BIN="${HOME}/miniconda3/bin/conda"
-if [[ -f "$CONDA_BIN" ]]; then
-    "$CONDA_BIN" run -n base pip install --quiet gpustat
-fi
+# gpustat in base (avoids needing brew python + pip)
+step_msg "Installing gpustat in conda base"
+"$CONDA_BIN" run -n base pip install --quiet gpustat || warn_msg "gpustat install failed"
 
-# Configure conda to auto-install common packages in every new env
+# Every new env starts with these
 step_msg "Configuring conda create_default_packages"
-"${CONDA_BIN:-conda}" config --add create_default_packages gpustat 2>/dev/null || true
-"${CONDA_BIN:-conda}" config --add create_default_packages ipython 2>/dev/null || true
+for pkg in gpustat ipython; do
+    "$CONDA_BIN" config --show create_default_packages | grep -q "$pkg" \
+        || "$CONDA_BIN" config --add create_default_packages "$pkg"
+done
 
 
 # ══════════════════════════════════════════════════════════════
@@ -141,7 +147,9 @@ gsettings set org.gnome.desktop.default-applications.terminal exec "kitty" 2>/de
 
 if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
     step_msg "Installing Oh My Zsh"
-    RUNZSH=no sh -c "$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+    # KEEP_ZSHRC: never write its template ~/.zshrc (it blocked stow); CHSH: done below
+    RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
+        sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
 else
     success_msg "Oh My Zsh already installed"
 fi
@@ -163,10 +171,17 @@ mkdir -p "$FONT_DIR"
 # Always pull the latest release (older ones miss newer glyphs, e.g. the yaml icon)
 step_msg "Installing RobotoMono Nerd Font (latest)"
 wget -q "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/RobotoMono.zip" -O /tmp/RobotoMono.zip
-unzip -o /tmp/RobotoMono.zip -d "$FONT_DIR"
+unzip -oq /tmp/RobotoMono.zip -d "$FONT_DIR"
 rm /tmp/RobotoMono.zip
+
+# Icon-only font, always the newest glyph set: kitty.conf maps every icon codepoint
+# to it, so icons render even when the text font lags behind (missing yaml icon, ...)
+step_msg "Installing Symbols Nerd Font (latest)"
+wget -q "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.zip" -O /tmp/NerdFontsSymbolsOnly.zip
+unzip -oq /tmp/NerdFontsSymbolsOnly.zip -d "$FONT_DIR"
+rm /tmp/NerdFontsSymbolsOnly.zip
 fc-cache -f
-success_msg "RobotoMono Nerd Font installed"
+success_msg "Nerd Fonts installed"
 
 
 # ══════════════════════════════════════════════════════════════
@@ -191,7 +206,8 @@ fi
 # ZSH + SHELL
 # ══════════════════════════════════════════════════════════════
 step_msg "Setting ZSH as default shell"
-if [[ "$(basename "$SHELL")" != "zsh" ]]; then
+# Ask the system, not $SHELL: a ~/.bashrc that execs zsh fakes $SHELL.
+if [[ "$(basename "$(getent passwd "$USER" | cut -d: -f7)")" != "zsh" ]]; then
     ZSH_PATH=$(command -v zsh)
     grep -qxF "$ZSH_PATH" /etc/shells || echo "$ZSH_PATH" | sudo tee -a /etc/shells
     sudo chsh -s "$ZSH_PATH" "$USER"
@@ -199,7 +215,7 @@ fi
 
 mkdir -p "$HOME/.local/bin"
 touch "$HOME/.local/bin/private_aliases"
-chmod u+x "$HOME/.local/bin/private_aliases"
+chmod 600 "$HOME/.local/bin/private_aliases"   # it holds API keys: readable by you only
 
 
 # ══════════════════════════════════════════════════════════════
@@ -212,13 +228,8 @@ else
     success_msg "Dotfiles already cloned"
 fi
 
-step_msg "Stowing dotfiles"
-cd "$HOME/dotfiles"
-for dir in kitty ohmyposh nvim ruff tmux rofi zsh; do
-    if [[ -d "$dir" ]]; then
-        stow --restow "$dir" 2>/dev/null || warn_msg "Could not stow $dir (check for conflicts)"
-    fi
-done
+step_msg "Linking dotfiles (conflicting files are backed up, not deleted)"
+DOTFILES="$HOME/dotfiles" bash "$HOME/dotfiles/scripts/stow-all.sh"
 
 # Copy tmuxifier layouts
 step_msg "Installing tmuxifier layouts"
@@ -252,5 +263,6 @@ echo "Next steps:"
 echo "  1. Log out and back in (or run: exec zsh)"
 echo "  2. Open Neovim to verify plugins loaded"
 echo "  3. Set ANTHROPIC_API_KEY in ~/.local/bin/private_aliases"
-echo "  4. Run: bash ~/dotfiles/scripts/dry-run.sh"
+echo "  4. Restore your SSH keys, then: bash ~/dotfiles/scripts/setup-homelab.sh"
+echo "  5. Run: bash ~/dotfiles/scripts/dry-run.sh"
 echo

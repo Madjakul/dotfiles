@@ -67,6 +67,8 @@ check_cmd fzf
 check_cmd rg       # ripgrep
 check_cmd lazygit
 check_cmd btop
+check_cmd tree-sitter
+check_cmd zoxide
 echo
 
 # ====== 2. Language runtimes ======
@@ -102,11 +104,21 @@ check_cmd oh-my-posh
 check_dir "$HOME/.oh-my-zsh" "Oh My Zsh"
 check_file "$HOME/.config/ohmyposh/custom_gruvbox.toml" "Oh My Posh config"
 
-CURRENT_SHELL=$(basename "$SHELL")
-if [[ "$CURRENT_SHELL" == "zsh" ]]; then
-    pass "Default shell is ZSH"
+# The account's login shell as the system records it. $SHELL can lie: a
+# ~/.bashrc that ends in `export SHELL=zsh; exec zsh` (the no-admin workaround)
+# makes it say zsh while every terminal still starts bash first.
+if [[ "$(uname)" == "Darwin" ]]; then
+    LOGIN_SHELL=$(dscl . -read "/Users/$USER" UserShell 2>/dev/null | awk '{print $2}')
 else
-    warn "Default shell is $CURRENT_SHELL (expected zsh)"
+    LOGIN_SHELL=$(getent passwd "$USER" | cut -d: -f7)
+fi
+if [[ "$(basename "${LOGIN_SHELL:-?}")" == "zsh" ]]; then
+    pass "Login shell is ZSH ($LOGIN_SHELL)"
+else
+    fail "Login shell is ${LOGIN_SHELL:-unknown}, not zsh: chsh -s \"\$(command -v zsh)\""
+fi
+if grep -qE '^[^#]*exec .*zsh' "$HOME/.bashrc" 2>/dev/null; then
+    warn "~/.bashrc still execs zsh (no-admin workaround): remove it once chsh is done"
 fi
 
 # Zinit
@@ -124,6 +136,11 @@ check_symlink "$HOME/.config/kitty" "Kitty config"
 check_symlink "$HOME/.config/ohmyposh" "Oh My Posh config"
 check_symlink "$HOME/.tmux.conf" "Tmux config"
 check_symlink "$HOME/.zshrc" "ZSH config"
+for d in "$HOME/.config" "$HOME/.config/zsh"; do
+    if [[ -L "$d" ]]; then
+        fail "$d is a symlink: apps would write into the repo (rm it, then bash scripts/stow-all.sh)"
+    fi
+done
 echo
 
 # ====== 6. Neovim health ======
@@ -147,18 +164,28 @@ echo
 
 # ====== 7. Fonts ======
 echo "=== Fonts ==="
-if fc-list 2>/dev/null | grep -qi "RobotoMono.*Nerd"; then
+# fc-list on Linux; on macOS, the font files Homebrew casks put in ~/Library/Fonts.
+# Listed once into a variable: `fc-list | grep -q` fails under pipefail (SIGPIPE).
+if [[ "$(uname)" == "Darwin" ]]; then
+    FONTS=$(ls "$HOME/Library/Fonts" /Library/Fonts 2>/dev/null || true)
+else
+    FONTS=$(fc-list 2>/dev/null || true)
+fi
+has_font() { grep -qiE "$1" <<< "$FONTS"; }
+if has_font "RobotoMono.*Nerd"; then
     pass "RobotoMono Nerd Font installed"
-    # Check for italic variant
-    if fc-list 2>/dev/null | grep -qi "RobotoMono.*Italic.*Nerd"; then
+    if has_font "RobotoMono.*Nerd.*Italic"; then
         pass "RobotoMono Nerd Font Italic variant found"
     else
         warn "RobotoMono Nerd Font Italic variant not found (comments may not render italic)"
     fi
-elif [[ "$(uname)" == "Darwin" ]]; then
-    warn "Font check not available on macOS (check Font Book manually)"
 else
     fail "RobotoMono Nerd Font not found"
+fi
+if has_font "Symbols.*Nerd"; then
+    pass "Symbols Nerd Font installed (icon fallback in kitty.conf)"
+else
+    fail "Symbols Nerd Font missing: icons may show as blank boxes (rerun the installer)"
 fi
 echo
 
@@ -169,6 +196,7 @@ check_dir "$HOME/.tmuxifier" "Tmuxifier"
 echo
 
 # ====== 9. GPU / SLURM tools ======
+if [[ "$(uname)" != "Darwin" ]]; then
 echo "=== GPU & SLURM (optional) ==="
 if command -v nvidia-smi &>/dev/null; then
     pass "nvidia-smi available"
@@ -190,6 +218,7 @@ else
     warn "gpustat not found (install: pip install gpustat)"
 fi
 echo
+fi
 
 # ====== 10. Environment variables ======
 echo "=== Environment Variables ==="
@@ -208,6 +237,26 @@ else
     warn "ANTHROPIC_API_KEY not set (Avante will fall back to Copilot)"
 fi
 echo
+
+# ====== 11. Homelab (optional) ======
+if [[ -f "$HOME/.config/homelab/env" ]]; then
+    echo "=== Homelab ==="
+    check_file "$HOME/.ssh/config.d/homelab" "Homelab SSH hosts"
+    check_symlink "$HOME/.config/zsh/homelab-tools.zsh" "Toolbox shortcuts"
+    check_symlink "$HOME/.config/zsh/homelab.zsh" "hl command"
+    for k in pi tiny tools; do check_file "$HOME/.ssh/${k}_ed25519" "SSH key $k"; done
+    if command -v tailscale &>/dev/null || [[ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]]; then
+        pass "Tailscale installed"
+    else
+        warn "Tailscale not installed (needed away from home)"
+    fi
+    for h in pi tiny; do
+        if ssh -o BatchMode=yes -o ConnectTimeout=5 "$h" true 2>/dev/null; then pass "ssh $h answers"
+        else warn "ssh $h does not answer (away without Tailscale? passphrase not loaded?)"; fi
+    done
+    echo "  (full check: bash ~/dotfiles/scripts/setup-homelab.sh -n)"
+    echo
+fi
 
 # ====== Summary ======
 echo "╔══════════════════════════════════════╗"

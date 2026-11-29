@@ -9,7 +9,8 @@ return {
         "rcarriga/nvim-dap-ui",
     },
     config = function()
-        local path = "~/.local/share/nvim/mason/packages/debugpy/venv/bin/python"
+        -- Mason's debugpy, by absolute path (stdpath works on every OS)
+        local path = vim.fn.stdpath("data") .. "/mason/packages/debugpy/venv/bin/python"
         require("dap-python").setup(path)
         require("dapui").setup()
 

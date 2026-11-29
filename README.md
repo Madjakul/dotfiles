@@ -28,21 +28,31 @@ bash scripts/wipe.sh
 bash scripts/dry-run.sh
 ```
 
-## Manual Installation
-
-Install prerequisites: [git](https://git-scm.com/), [brew](https://brew.sh/), [stow](https://formulae.brew.sh/formula/stow), [Oh My Zsh](https://ohmyz.sh/).
-
-Remove any existing symlinks, then stow each module:
+**Connect to the homelab** (Pi + Tiny, Tailscale, toolbox, `hl`):
 
 ```sh
-stow kitty ohmyposh nvim ruff tmux rofi zsh
+bash scripts/setup-homelab.sh
 ```
+
+**New machine?** [`new-config.md`](./new-config.md) walks through everything, from cloning this repository to Zotero, Obsidian and the tailnet, plus a macOS primer.
+
+## Manual Installation
+
+Install prerequisites: [git](https://git-scm.com/), [brew](https://brew.sh/), [stow](https://formulae.brew.sh/formula/stow), [Oh My Zsh](https://ohmyz.sh/). On macOS, `brew bundle --file Brewfile` installs everything else.
+
+Link every module (files in the way are moved to `~/.dotfiles-backup/`, never deleted):
+
+```sh
+bash scripts/stow-all.sh        # or: bash scripts/stow-all.sh -n   to preview
+```
+
+Never run `conda init`: `.zshrc` finds conda by itself, and `conda init` would write your machine's paths into the repository.
 
 ## What's Included
 
 ### [Kitty Terminal](https://sw.kovidgoyal.net/kitty/binary/)
 
-Gruvbox Material-themed terminal emulator with RobotoMono Nerd Font (including proper italic support for code comments) and a powerline-style tab bar.
+Gruvbox Material-themed terminal emulator with RobotoMono Nerd Font (including proper italic support for code comments) and a powerline-style tab bar. Icons are mapped to the always-latest Symbols Nerd Font, so they render whatever the text font's version. Per-OS settings live in `macos.conf` / `linux.conf`.
 
 **Config:** [`.config/kitty/`](./kitty/.config/kitty/)
 
@@ -96,6 +106,15 @@ Full IDE experience optimized for Python/ML research over SSHFS.
 
 **Config:** [`.config/nvim/`](./nvim/.config/nvim/)
 
+### Homelab
+
+`scripts/setup-homelab.sh` connects a laptop to the Pi and the Tiny: SSH hosts `pi`, `tiny`, `tools`, `tools-tiny` (and `pi-ts`/`tiny-ts` through Tailscale), key checks, Tailscale and DNS checks. The repository holds no address or domain: those live in `~/.config/homelab/env` (template: [`scripts/homelab.env.example`](./scripts/homelab.env.example)). It also links:
+
+- `~/.config/zsh/homelab-tools.zsh`: the toolbox shortcuts `scrub`, `meta`, `tint`, `shrink`, `ocr`, `toolson`
+- `~/.config/zsh/homelab.zsh`: `hl ps|logs|timers|failed|disk|kuma|bundle`, a look at both servers
+
+With `OBSIDIAN_VAULT` set, Neovim also loads obsidian.nvim (<kbd>Leader</kbd><kbd>o</kbd><kbd>o</kbd> open, <kbd>o</kbd><kbd>s</kbd> search, <kbd>o</kbd><kbd>n</kbd> new, <kbd>o</kbd><kbd>t</kbd> today, <kbd>o</kbd><kbd>b</kbd> backlinks).
+
 ### [ZSH](https://www.zsh.org/)
 
 Zinit-managed plugins (syntax highlighting, autosuggestions, fzf-tab) with conda-first workflow. Includes helpers for SSHFS mounting, GPU monitoring (`gpustat`, `nvidia-smi`), and SLURM job management (`sq`, `sgpu`, `sacct-me`).
@@ -108,6 +127,8 @@ Zinit-managed plugins (syntax highlighting, autosuggestions, fzf-tab) with conda
 
 | Script | Description |
 |--------|-------------|
+| `scripts/stow-all.sh` | Link the dotfiles into `$HOME`, backing up files in the way |
+| `scripts/setup-homelab.sh` | SSH hosts, keys, Tailscale and DNS checks for the homelab (values in `~/.config/homelab/env`) |
 | `scripts/boot-cleanup.sh` | Purge old kernels from `/boot` (run before `apt upgrade` when it fills up) |
 | `scripts/setup-slurm.sh` | Bootstrap a SLURM server with Miniconda, cache dirs, and CLI tools |
 | `scripts/wipe.sh` | Clean wipe all configs, caches, and installations |
@@ -117,10 +138,10 @@ Zinit-managed plugins (syntax highlighting, autosuggestions, fzf-tab) with conda
 
 | Source | What | Why |
 |--------|------|-----|
-| **apt** | Build tools, sshfs, rofi, fonts, btop, ripgrep | System-level, stable |
-| **brew** | Neovim, node, fzf, lazygit, tmux, oh-my-posh | Up-to-date versions |
-| **conda** | Python envs, ML packages | Isolated environments |
-| **curl** | Kitty, Rust, Oh My Zsh | Official install methods |
+| **apt** (Ubuntu) | Build tools, sshfs, rofi, btop, ripgrep | System-level, stable |
+| **brew** | Ubuntu: Neovim, node, fzf, lazygit, tmux. macOS: everything, listed in [`Brewfile`](./Brewfile) | Up-to-date versions; no third-party taps |
+| **conda** (Miniforge) | Python itself, envs, ML packages | Isolated environments, clean system |
+| **curl** | Kitty and fonts (Ubuntu), Rust, Oh My Zsh | Official install methods |
 
 ## SLURM Server Setup
 

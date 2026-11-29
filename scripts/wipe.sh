@@ -54,11 +54,16 @@ if confirm "Wipe Conda (miniconda3, envs, package cache)?"; then
     echo "--- Wiping Conda ---"
     # Deactivate first if active
     conda deactivate 2>/dev/null || true
-    rm -rf ~/miniconda3 ~/anaconda3
+    rm -rf ~/miniforge3 ~/miniconda3 ~/anaconda3
     rm -rf ~/.conda ~/.condarc
-    # Remove conda init block from shell configs
-    sed -i '/>>> conda initialize >>>/,/<<< conda initialize <<</d' ~/.bashrc 2>/dev/null || true
-    sed -i '/>>> conda initialize >>>/,/<<< conda initialize <<</d' ~/.zshrc 2>/dev/null || true
+    # Remove `conda init` blocks from shell configs. `-i.bak` works with both GNU
+    # and BSD (macOS) sed. Links into the repo are skipped: sed -i would replace
+    # the link by a plain copy (and the repo's .zshrc has no such block).
+    for rc in ~/.bashrc ~/.zshrc ~/.bash_profile; do
+        if [[ -f "$rc" && ! -L "$rc" ]]; then
+            sed -i.bak '/>>> conda initialize >>>/,/<<< conda initialize <<</d' "$rc" && rm -f "$rc.bak"
+        fi
+    done
     echo "  ✓ Conda cleared"
 fi
 
@@ -103,7 +108,7 @@ if confirm "Remove stow symlinks from ~/.config?"; then
     DOTFILES_DIR="${HOME}/dotfiles"
     if [[ -d "$DOTFILES_DIR" ]]; then
         cd "$DOTFILES_DIR"
-        for dir in kitty ohmyposh nvim tmux rofi zsh; do
+        for dir in kitty ohmyposh nvim ruff tmux rofi zsh; do
             stow -D "$dir" 2>/dev/null || true
         done
         echo "  ✓ Stow symlinks removed"
