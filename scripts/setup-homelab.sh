@@ -148,7 +148,7 @@ missing=0
 for k in pi tiny tools; do
     f="$H/.ssh/${k}_ed25519"
     if [[ ! -f "$f" ]]; then
-        say MISSING "$(tilde "$f"): restore it from your password manager"
+        say MISSING "$(tilde "$f")"
         missing=1; continue
     fi
     perm=$(stat -c '%a' "$f" 2>/dev/null || stat -f '%Lp' "$f")   # GNU first, then BSD/macOS
@@ -160,7 +160,7 @@ for k in pi tiny tools; do
         say ok "$(tilde "$f")"
     fi
 done
-[[ $missing -eq 1 ]] && add_todo "Restore the missing keys into ~/.ssh (chmod 600 each), then run this again."
+[[ $missing -eq 1 ]] && add_todo "Keys: a new laptop gets its own (bash scripts/new-device-keys.sh, then scripts/authorize-device.sh on a laptop the servers accept); to bring back this laptop's own keys, restore them from your password manager (chmod 600 each). Then run this again."
 
 # ── 4. Shell shortcuts ─────────────────────────────────────────
 echo "Shell"
