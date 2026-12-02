@@ -1,0 +1,703 @@
+# Setting up a new machine
+
+This is the one page to follow when a laptop is new. It is written first for the MacBook (macOS 27 Golden Gate, French AZERTY keyboard), then for Ubuntu. It goes from an empty machine to the point where you press a key, a terminal drops down, `ssh tiny` answers, and every app is waiting in its own workspace. The last part is a primer on macOS for someone arriving from Linux, with every shortcut on one page.
+
+**This file is public.** Wherever you read `<domain>`, use your own domain; your addresses and username live in `~/.config/homelab/env` and in section 2 ("Your values") of the homelab guide. Nothing private is ever written in this repository.
+
+---
+
+## The idea in three layers
+
+A working laptop is three things stacked on top of each other, and keeping them apart is what makes a new machine take an hour instead of a week.
+
+1. **Programs.** Neovim, tmux, Ghostty, Zotero, conda. These come from a package manager (Homebrew on macOS, apt and Homebrew on Ubuntu) and are listed in files in this repository (`Brewfile`, the install scripts), so they can be reinstalled in one command.
+2. **Configuration.** How those programs behave: your `.zshrc`, `tmux.conf`, the Neovim setup, the window manager's keys. These live in this repository. The installer does not *copy* them into your home folder; it creates *links* (with a tool called GNU Stow), so `~/.zshrc` is a signpost pointing at `~/dotfiles/zsh/.zshrc`. Edit either one and you edit the same file, and `git diff` shows the change. Three exceptions are *copied* instead, because the program writes them itself: Claude Code's settings, Firefox's `user.js` and the SSH config (sections 6, 7 and 11).
+3. **Secrets and values.** SSH keys, API keys, passwords, your server addresses. These are never in the repository. They live in a few known files:
+
+| File | What is in it | Where it comes from |
+| --- | --- | --- |
+| `~/.ssh/pi_ed25519`, `tiny_ed25519`, `tools_ed25519` | This laptop's own keys to the Pi, the Tiny, the toolbox | Created on this laptop (section 6) |
+| `~/.ssh/id_rsa` and the other cluster keys | Your keys to the compute clusters | Your password manager, or the old laptop |
+| `~/.ssh/config` | The cluster hosts (`Host <cluster>`, jump hosts) | The old laptop |
+| `~/.local/bin/private_aliases` | `ANTHROPIC_API_KEY`, the VPN alias, `OBSIDIAN_VAULT` | The old laptop |
+| `~/.config/homelab/env` | Username, Pi and Tiny addresses, domain | Re-typed from the guide, section 2 |
+| Passwords | WebDAV (Zotero), Obsidian's Setup URI and passphrase, Forgejo token | Your password manager |
+
+**Before you wipe or leave the old laptop,** check that each row above exists somewhere other than that laptop. One gap on the current Ubuntu laptop: `~/.ssh/config` names a key `jz_rsa` for two of its hosts, but that file is not in `~/.ssh`. Find it, or plan to generate and register a new one.
+
+**Homelab keys are per laptop, cluster keys travel.** The homelab servers are yours, so each laptop gets its own keys there: losing a laptop then means deleting its lines, and nothing else changes. The clusters register keys through their own procedures, so those keys move from laptop to laptop.
+
+---
+
+## macOS, step by step
+
+### 0. Before the terminal (System Settings)
+
+Open System Settings (<kbd>Cmd</kbd>+<kbd>Space</kbd>, type `settings`, <kbd>Return</kbd>). Its search field finds every item below by name.
+
+| Where | Set it to | Why |
+| --- | --- | --- |
+| General › Software Update › Automatic updates (the **i**) | Everything on, including *Security Responses and system files* | Fixes arrive without you |
+| Privacy & Security › FileVault | **On** | The disk is encrypted: a stolen laptop gives nothing, your keys included |
+| General › Sharing › Local hostname | `fk-macbook` | It appears in Tailscale and in AdGuard's client list |
+| *Your name* › iCloud › Drive › *Desktop & Documents Folders* | **Off** | Otherwise `~/Documents` is uploaded continuously and fights with git, conda and the vault |
+| *Your name* › iCloud › Private Relay | **Off** | It answers DNS for your apps itself, around Tailscale and AdGuard, so `latex.<domain>` stops resolving. Tailscale and the AdGuards already keep your DNS private |
+| Privacy & Security › Analytics & Improvements | All off | Nothing leaves the Mac to "improve" anything |
+| Privacy & Security › Apple Advertising | Personalized Ads off | |
+| Spotlight › *Help Apple Improve Search* | Off | |
+| General › AirDrop & Handoff › AirDrop | Contacts Only | |
+| Lock Screen › *Require password after screen saver begins or display is turned off* | Immediately | |
+| Network › Firewall | On (the installer also sets stealth mode) | |
+
+### 1. Keyboard: Caps Lock and Control, the Mac way
+
+**How the Mac splits the work between modifier keys.** This answers your question about Command and Control.
+
+- <kbd>Cmd</kbd> (⌘) does what <kbd>Ctrl</kbd> does on Linux *in apps*: copy, paste, new tab, close, quit, and <kbd>Cmd</kbd>+<kbd>Tab</kbd> to switch apps.
+- <kbd>Ctrl</kbd> (⌃) stays free for the terminal: tmux's <kbd>Ctrl</kbd>+<kbd>a</kbd>, Neovim, zsh, and the Emacs keys that work in every Mac text field (<kbd>Ctrl</kbd>+<kbd>a</kbd>/<kbd>e</kbd>/<kbd>k</kbd>).
+- <kbd>Option</kbd> (⌥) is Alt. On a French AZERTY Mac it also types symbols: <kbd>Option</kbd>+<kbd>(</kbd> is `{`, <kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>(</kbd> is `[`, <kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> is `|`.
+
+So swapping Caps Lock and Control touches the terminal keys only. <kbd>Cmd</kbd>+<kbd>Tab</kbd>, copy and paste are untouched.
+
+1. System Settings › Keyboard › **Keyboard Shortcuts…** › **Modifier Keys**.
+2. At the top, *Select keyboard*: the MacBook's own keyboard.
+3. **Caps Lock key** → *Control*. **Control key** → *Caps Lock*. Done.
+4. Do it again for each external keyboard: macOS stores it per keyboard.
+
+*You should see:* pressing Caps Lock + <kbd>a</kbd> in Terminal moves the cursor to the start of the line.
+
+Everywhere in this page, **<kbd>Ctrl</kbd> means the key labelled Caps Lock.**
+
+**In the same window,** under **Mission Control**, untick *Move left a space* and *Move right a space*. AeroSpace replaces Spaces (section 5), and these two otherwise steal <kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd>, which jump by word in zsh, like on Ubuntu.
+
+**Input source.** Keep *French*: it matches what is printed on the keys. If your fingers know the Linux AZERTY placement of `{ } [ ] | \ ~` (with AltGr), add *French – PC* (Keyboard › Text Input › Edit… › **+**): the right <kbd>Option</kbd> key then behaves as AltGr, at the cost of a few symbols no longer matching the keycaps. Switch between the two from the input menu in the menu bar, or set Keyboard › *Press 🌐 key to* › *Change Input Source*.
+
+### 2. Run the installer
+
+Open the built-in Terminal (<kbd>Cmd</kbd>+<kbd>Space</kbd>, type `terminal`, <kbd>Return</kbd>) and paste:
+
+```sh
+bash <(curl -fsSL https://raw.githubusercontent.com/Madjakul/dotfiles/main/install.macos.sh)
+```
+
+It takes 30 to 50 minutes and asks for attention four times: the Xcode tools dialog, your password for Homebrew, your password for FUSE-T's installer, and your password once more for the firewall and Touch ID. In order:
+
+1. **Xcode Command Line Tools.** A dialog asks to install them: click *Install*. Apple's compilers plus `git` and `make`.
+2. **Your dotfiles** are cloned to `~/dotfiles`.
+3. **Homebrew,** then three explicit trusts: Homebrew 6 refuses code from third-party taps until you trust it, and the script trusts exactly three items by name (AeroSpace and FUSE-T's two packages), not their whole taps.
+4. **`brew bundle`** installs everything in `~/dotfiles/Brewfile`: Ghostty, AeroSpace, Firefox, Helium, Zotero, Obsidian, Spotify, Cryptomator, Proton Pass, Tailscale, the fonts, and the command-line tools. Each line has a comment.
+5. **Miniforge** (conda) into `~/miniforge3`: your Python (section 10).
+6. **Rust and Oh My Zsh** through their official installers.
+7. **Links.** `scripts/stow-all.sh` links every configuration. Anything already in the way is moved to `~/.dotfiles-backup/<date>/`, never deleted.
+8. **mise** installs Node (LTS, which Neovim's Copilot and Mason need) and Ruby.
+9. **Claude Code** through Anthropic's installer, which keeps it up to date, and `scripts/setup-claude.sh` writes its settings (section 11).
+10. **Neovim** installs its plugins and parsers headless.
+11. **macOS settings:** `scripts/macos-defaults.sh` applies about thirty settings, one commented line each: key repeat, Finder, Dock, screenshots, Save dialogs always open full size, the firewall in stealth mode, and Touch ID for `sudo`. Run it with `-n` to read them first.
+
+If a step fails (a network hiccup during `brew bundle`, say), run the same command again: every step skips what is already done.
+
+### 3. First launch: permissions, then log out
+
+1. **Log out and back in** (Apple menu › Log Out). The Spaces setting only applies after it.
+2. Open **AeroSpace** (<kbd>Cmd</kbd>+<kbd>Space</kbd>, `aerospace`). macOS asks for Accessibility access: System Settings › Privacy & Security › **Accessibility**, turn AeroSpace on. If macOS says the app "cannot be opened", go to Privacy & Security and click *Open Anyway* just below the message.
+3. Open **Ghostty** the same way, and give it Accessibility too: that is what lets its drop-down terminal answer <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> from any app.
+4. Quit AeroSpace from its menu-bar icon and open it again, so it starts with its permission.
+
+*You should see:* a number in the menu bar (AeroSpace's current workspace), and your apps opening into their workspaces (section 5).
+
+### 4. The terminal: Ghostty
+
+**Why Ghostty here, and kitty still on Ubuntu.** Both are fast GPU terminals that speak the same modern protocols (kitty's keyboard and image protocols included), so Neovim, tmux and image previews behave the same. On a Mac, Ghostty is a native app: real macOS windows that AeroSpace can tile, Secure Keyboard Entry, system fullscreen, and a built-in drop-down terminal. It also carries the Nerd Font icons itself, so the blank-box problem kitty needed `symbol_map` for cannot happen. Its configuration is `ghostty/.config/ghostty/config.ghostty`, commented line by line, with the same Gruvbox Material palette as kitty and Neovim.
+
+- **The drop-down terminal:** <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> anywhere, like <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> on Ubuntu. Press it again to hide it; its shell keeps running.
+- **Tabs and splits: tmux,** not Ghostty's. Ghostty's tabs are native macOS tabs, which AeroSpace sees as separate windows; tmux sessions also survive closing the window and work the same over SSH.
+- **AZERTY:** the **left** <kbd>Option</kbd> is Alt inside the terminal (zsh <kbd>Alt</kbd>+<kbd>.</kbd>, fzf <kbd>Alt</kbd>+<kbd>c</kbd>); the **right** <kbd>Option</kbd> still types `{ } [ ] | ~`.
+- **Reload the config:** <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>,</kbd>.
+
+Check the icons: `nvim ~/dotfiles/Brewfile`, then open the file tree (<kbd>Space</kbd> <kbd>e</kbd> <kbd>e</kbd>). Every file should have an icon.
+
+**Ghostty on your servers.** A terminal tells programs what it can do through a name (`xterm-ghostty`) that the server must know, as with kitty's `kitty-terminfo`. Without it, `nano` or `htop` on the Pi say *unknown terminal type*. Install the description once on each server:
+
+```sh
+# On the Mac, in Ghostty
+infocmp -x xterm-ghostty > /tmp/xterm-ghostty.ti
+scp /tmp/xterm-ghostty.ti pi: && scp /tmp/xterm-ghostty.ti tiny:
+```
+
+```sh
+# On the Pi, then the same on the Tiny
+sudo tic -x -o /etc/terminfo ~/xterm-ghostty.ti && rm ~/xterm-ghostty.ti
+infocmp xterm-ghostty | sed -n 2p
+```
+
+*You should see:* a line starting with `xterm-ghostty|ghostty`. `/etc/terminfo` is where Debian looks first, so `sudo` sessions find it too. On a cluster without sudo: `infocmp -x xterm-ghostty | ssh CLUSTER -- tic -x -` installs it in your home there. In a hurry anywhere: `TERM=xterm-256color ssh HOST`.
+
+Ghostty's own SSH integration (which would do this automatically) stays **off** on purpose: it wraps the `ssh` command, and the toolbox's key must never go through a wrapper. The toolbox shortcuts call `command ssh` for the same reason.
+
+### 5. Workspaces: AeroSpace
+
+**What it is.** AeroSpace is an i3-style tiling window manager for macOS. Each workspace is a set of windows; switching shows one set and parks the others out of sight. New windows share the screen automatically: two windows sit side by side, three share it in thirds. Its whole behaviour is one text file in this repository, `aerospace/.config/aerospace/aerospace.toml`, so it follows you to the next Mac. It replaces Mission Control's desktops (Spaces) for the windows it manages; it does not need SIP disabled.
+
+**Your five workspaces.** Each app always lands in its workspace, whether it opens at login, from Spotlight or from the Dock:
+
+| Key | Workspace | What lives there | Screen when docked |
+| --- | --- | --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>1</kbd> | 1 Home | Mail, Calendar, Safari, Reminders, Messages, the Proton Mail web app | the laptop |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>2</kbd> | 2 Music | Spotify, Helium (YouTube) | the laptop |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>3</kbd> | 3 Write | Obsidian, Zotero, Firefox, Skim | the external screen |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>4</kbd> | 4 Code | Ghostty (tmux inside) | the external screen |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>5</kbd> | 5 Spare | whatever you send there | |
+
+The digits are the keys of the top row as printed (<kbd>&amp; 1</kbd>, <kbd>é 2</kbd>…): AeroSpace binds physical keys, so you do not press <kbd>Shift</kbd>.
+
+**At login,** AeroSpace starts by itself and opens Mail, Calendar, Safari, Spotify, Obsidian, Zotero, Firefox and Ghostty in the background; each window goes to its workspace, and the browsers restore their tabs. Remove an app from the list `after-startup-command` in `aerospace.toml` to stop opening it.
+
+**Moving windows,** your Ubuntu habits mapped to keys you can remember:
+
+| Keys | Does |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | previous / next workspace |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | move the window to the left / right half; at the edge of the screen it crosses to the other screen |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd> | whole screen, and back |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> | side by side ⇄ one above the other |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>5</kbd> | send the window to that workspace and follow it |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | send it to the previous / next workspace |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>H</kbd>/<kbd>J</kbd>/<kbd>K</kbd>/<kbd>L</kbd> | focus the window left / below / above / right |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Tab</kbd> | back to the previous workspace |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>F</kbd> | this window floats (free size, on top) / tiles again |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>R</kbd> | resize mode: arrows resize, <kbd>B</kbd> equal sizes, <kbd>Esc</kbd> leaves |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Return</kbd> | go to the terminal (workspace 4) |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>S</kbd> then <kbd>Esc</kbd> | reload the configuration; <kbd>R</kbd> instead resets the workspace's layout |
+
+**Why <kbd>Ctrl</kbd>+<kbd>Option</kbd> and not <kbd>Option</kbd> alone,** as most AeroSpace configurations use: on your AZERTY Mac, <kbd>Option</kbd> with a digit or a letter types a character (`{` is <kbd>Option</kbd>+<kbd>(</kbd>, which sits on the 5 key). <kbd>Ctrl</kbd>+<kbd>Option</kbd> types nothing, so no shortcut ever steals a character. Letters used here (H J K L F R S T) sit in the same place on AZERTY and QWERTY; A, Q, Z, W and M do not, so the file avoids them.
+
+**Two screens.** Plug the screen in and arrange it in System Settings › Displays (drag the rectangles to match your desk; AeroSpace relies on that layout). Workspaces 1–2 stay on the laptop, 3–4 move to the external screen; with the laptop alone, everything lives on its screen. If you make the external screen the *main* display (menu bar on it), edit the `[workspace-to-monitor-force-assignment]` block as its comment explains.
+
+**When something looks wrong.**
+
+- A window you cannot find: `aerospace list-windows --all` lists every window and its workspace. Quitting AeroSpace from the menu bar brings every window back on screen.
+- Don't use the green button's fullscreen (macOS native fullscreen): it creates a Space AeroSpace cannot manage. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd> is the fullscreen to use.
+- Check the configuration without applying it: `aerospace reload-config --dry-run`.
+- AeroSpace is a public beta (0.21 in December 2026, its last release predates macOS 27). If it misbehaves after a macOS update, quit it: macOS's own tiling still works with <kbd>Fn</kbd>+<kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd> (halves) and <kbd>Fn</kbd>+<kbd>Ctrl</kbd>+<kbd>F</kbd> (fill).
+- To move a floating window with the mouse, hold <kbd>Ctrl</kbd>+<kbd>Cmd</kbd> and drag from anywhere inside it.
+
+### 6. Your keys and the homelab
+
+#### This laptop's own keys
+
+```sh
+# On the Mac
+bash ~/dotfiles/scripts/new-device-keys.sh
+```
+
+It creates `~/.ssh/pi_ed25519`, `tiny_ed25519` and `tools_ed25519` (it never touches keys that exist), asks a passphrase for the first two, and copies the three **public** halves into `~/homelab-keys-fk-macbook/`. A public key is not secret: send that folder to the Ubuntu laptop by any means (a USB stick, Proton Drive, a mail to yourself).
+
+```sh
+# On the Ubuntu laptop, which the servers already accept
+cd ~/dotfiles && git pull
+bash scripts/authorize-device.sh -n ~/Downloads/homelab-keys-fk-macbook   # checks the three keys, sends nothing
+bash scripts/authorize-device.sh ~/Downloads/homelab-keys-fk-macbook
+```
+
+It adds the Mac's login key on each server, and the toolbox key with its forced command for the `tools` user (it asks your server password for `sudo`, once per server). Every line is built from the `.pub` file, nothing is pasted, and running it twice adds nothing.
+
+*You should see:* `login key added` and `toolbox key: added`, for the Pi and the Tiny.
+
+Copy the two passphrases and the three private keys into Proton Pass too, for a reinstall of this same Mac. If the Mac is lost instead, delete its lines on the servers (the comment `homelab-pi`, `-tiny`, `-tools` with this Mac's name identifies them).
+
+#### Tailscale
+
+Open Tailscale from Applications. Allow the VPN configuration and the system extension it asks for (System Settings › Privacy & Security if it sends you there). Sign in with **the same account as your other devices**. Then, from the Tailscale icon in the menu bar, tick:
+
+- **Use Tailscale subnets:** your home network, from anywhere.
+- **Use Tailscale DNS settings:** your AdGuards answer for `<domain>`, at home and away. The Mac needs no per-network DNS setting, unlike the Ubuntu laptop (guide 4.14).
+
+#### The SSH shortcuts and checks
+
+```sh
+bash ~/dotfiles/scripts/setup-homelab.sh        # first run creates ~/.config/homelab/env and stops
+nvim ~/.config/homelab/env                      # your values (guide, section 2)
+bash ~/dotfiles/scripts/setup-homelab.sh        # does the work
+exec zsh
+```
+
+It writes the SSH shortcuts `pi`, `tiny`, `tools`, `tools-tiny` into `~/.ssh/config.d/homelab` (never touching blocks you already have), tells SSH to keep passphrases in the macOS Keychain, checks the keys and Tailscale, and lists what is left. Fill in `PI_TS_NAME`/`TINY_TS_NAME` too: `ssh pi-ts` and `ssh tiny-ts` then reach your servers through Tailscale on any network, including a café whose own network also uses `192.168.1.x`.
+
+The first `ssh pi` asks you to confirm the server's fingerprint. Compare it with the Ubuntu laptop's record before typing `yes`: `ssh-keygen -lF <the Pi's address>` there prints the same `SHA256:` string.
+
+Load the passphrases into the Keychain once, ever:
+
+```sh
+ssh-add --apple-use-keychain ~/.ssh/pi_ed25519 ~/.ssh/tiny_ed25519
+```
+
+**Your home Wi-Fi keeps one address.** macOS gives each Wi-Fi network a private, changing hardware address, which is good elsewhere; at home, AdGuard recognises devices by address. System Settings › Wi-Fi › *Details…* next to your home network › *Private Wi-Fi address*: **Fixed**. Leave other networks on *Rotating*.
+
+*Check:*
+
+```sh
+ssh pi hostname            # MyPi
+hl ps                      # every container on both servers
+toolson tiny && meta any-photo.jpg; toolson pi
+```
+
+Finally, the guide's proof that the servers cannot reach your laptop (S1): run `python3 -m http.server 8999` on the Mac; macOS asks whether Python may accept connections: answer *Deny*. Then on the Pi, `curl -m 5 http://MAC_TAILNET_IP:8999` must time out (`tailscale ip -4` on the Mac prints that address).
+
+### 7. Browsers: one per role
+
+| Browser | Role | Why this one |
+| --- | --- | --- |
+| **Safari** (built in) | Home: mail, calendar, bank, government, anything tied to your accounts | Passkeys, Apple Pay, the Keychain; the most battery-friendly; never your research tabs |
+| **Firefox**, hardened | Write: research, papers, Overleaf, the homelab pages. **Your default browser** | The strongest privacy you can configure without breakage, and the fullest uBlock Origin |
+| **Helium** | Music (YouTube) and the fallback for sites that only work in Chrome | Chromium with Google's services removed (built on ungoogled-chromium), uBlock Origin built in, and it updates itself. ungoogled-chromium itself does not, so Helium is the easier choice |
+
+Make Firefox the default: System Settings › Desktop & Dock › *Default web browser*. Links from the terminal, Obsidian, Zotero and Mail then open in the research browser; Safari stays for your accounts.
+
+**All three: tabs come back and you stay logged in.** Each restores its last session and keeps its cookies. Each asks where to save every download, so nothing piles up unsorted in Downloads.
+
+#### Firefox
+
+1. Open Firefox once and quit it (<kbd>Cmd</kbd>+<kbd>Q</kbd>): this creates your profile.
+2. Run:
+
+   ```sh
+   bash ~/dotfiles/scripts/setup-firefox.sh --open
+   ```
+
+   It writes `firefox/user.js` (24 settings, each commented) into your profile, adds your homelab domain to the DNS exclusions from your private env file, and opens the two extension pages.
+3. Install **uBlock Origin** and **Proton Pass** from those pages. That is all.
+
+*You should see:* Settings › Privacy & Security shows *Strict* tracking protection and *HTTPS-Only Mode in all windows*; `https://latex.<domain>` opens at home and over Tailscale.
+
+What `user.js` sets, in short: tracking protection *Strict* (which also isolates every site's cookies, *Total Cookie Protection*); Firefox's fingerprinting protection in every window; Global Privacy Control; HTTPS-only; DNS over HTTPS to Mullvad (the resolver your AdGuards use) with your homelab and Tailscale names left to your own DNS; tabs restored; downloads always ask; telemetry, studies, sponsored tiles and the AI sidebar off; the built-in password manager off, since Proton Pass does that job everywhere. It deliberately does **not** turn on `resistFingerprinting` or clear cookies on exit: those are where hardened Firefox becomes painful.
+
+**Why no Decentraleyes or LocalCDN.** They were useful before browsers partitioned their caches per site. With *Total Cookie Protection*, a CDN can no longer follow you from site to site through its cached files. These extensions are now redundant, their bundled libraries are years out of date, and the fact that you run one is itself a fingerprint. ClearURLs and Cookie AutoDelete are covered by uBlock Origin and by cookie partitioning the same way. Fewer extensions also means fewer programs that can read every page you open.
+
+#### Safari
+
+Settings (<kbd>Cmd</kbd>+<kbd>,</kbd>):
+
+| Tab | Setting | Value |
+| --- | --- | --- |
+| General | Safari opens with | All windows from last session |
+| General | File download location | Ask for each download |
+| Privacy | Prevent cross-site tracking | On |
+| Advanced | Use advanced tracking and fingerprinting protection | In all browsing |
+| Extensions | uBlock Origin Lite, Proton Pass for Safari | From the App Store, both free |
+
+#### Helium
+
+Its first-run screen offers privacy defaults: keep them. Then Settings › Downloads › *Ask where to save each file before downloading*, and Settings › On startup › *Continue where you left off*. Sign in to YouTube there; AeroSpace sends Helium to the Music workspace.
+
+### 8. Mail and calendar (workspace 1)
+
+- **Google account (Gmail and the calendar):** System Settings › Internet Accounts › Add Account › Google. Tick Mail and Calendars. Apple Mail and Apple Calendar then show them natively, with notifications and search. When the Inria address forwards to Gmail, remove the Inria account from Mail.
+- **Proton Mail:** in Safari, open `mail.proton.me`, sign in, then File › **Add to Dock**, name it *Proton Mail*. It becomes an app of its own (its own window, Dock icon and Spotlight entry) that stays signed in, and AeroSpace sends it to Home.
+- **Mail settings worth a minute:** Settings › Privacy › *Protect Mail Activity* on (it hides your IP address from tracking pixels).
+
+**About moving the calendar.** Keeping Google Calendar viewed in Apple Calendar is the low-friction choice, and it pairs well with a Gmail address. If the point is privacy, Proton Calendar is the alternative you already pay for, with one cost: Apple Calendar can only *subscribe* to it read-only, so you would edit events in Proton's web app (add it to the Dock like Proton Mail). Decide once the Inria forwarding is done; nothing here depends on it.
+
+### 9. Files: the Mac for work, the SSD for you
+
+**On the Mac,** work only, in six places:
+
+```text
+~/code/            one folder per git repository: thesis, papers, dotfiles, museum
+~/Documents/       work that is not code, by area, numbered so the order never moves:
+   10 Thesis/  20 Papers/  30 Teaching/  40 Admin/  90 Archive/
+~/Notes/postdoc/   the Obsidian vault (syncs through the Tiny)
+~/Zotero/          Zotero's own data folder: never edit by hand
+~/claude/          one folder per Claude topic (section 11)
+~/mnt/             empty folders where cluster projects get mounted (section 13)
+~/Downloads/       an inbox: browsers ask where to save, so what lands here is temporary
+```
+
+Drag these into Finder's sidebar (Finder › Settings › Sidebar: untick Recents, AirDrop and tags you do not use). Every work file then also lives somewhere else: code in Forgejo or GitHub, papers in Zotero (zotero.org and the Tiny), notes on every device. The Mac stays easy to replace.
+
+**The external SSD** goes to Linux and Windows too, so it needs **exFAT**, the one format all three read and write. exFAT has no encryption, so the private part lives inside a **Cryptomator** vault: a folder of encrypted files on the SSD that Cryptomator opens as a drive, on macOS, Linux and Windows alike.
+
+1. **Format** (this erases the SSD): Disk Utility › View › **Show All Devices**, select the SSD's top line (the physical disk, not the volume below it), *Erase*: Name `Personal`, Format **ExFAT**, Scheme **GUID Partition Map**.
+2. **Optional, if the SSD is 2 TB or more:** click *Partition* instead and make two parts: `Personal` (ExFAT) and `TimeMachine` (APFS, about twice the space you use on the Mac). Then System Settings › General › Time Machine › *Add Backup Disk* › `TimeMachine`, with **Encrypt Backup** ticked. The Mac's work then exists twice; your personal files still once (see below).
+3. **Create the vault:** open Cryptomator, *Add* › *Create New Vault*, name it `Vault`, store it on `Personal`, choose a long password and put it in Proton Pass, and **save the recovery key** it shows (in the emergency kit, on paper). In Cryptomator's Settings › Virtual Drive, choose **FUSE-T** (installed by the Brewfile).
+4. **Layout:**
+
+```text
+/Volumes/Personal/
+   Vault/        Cryptomator vault: ID scans, taxes, bank, health, contracts
+   Photos/       plain folders by year: 2026/2026-12-02 Lyon/
+   Documents/    personal papers that are not sensitive
+   Media/        music, films
+   Archive/      old laptops' contents, read-only
+   _inbox/       to sort
+```
+
+**Four things to know about exFAT.** Always eject before unplugging (it has no journal, so a pulled cable can corrupt it). macOS leaves `._name` companion files on it, invisible on the Mac but visible on Linux and Windows: `dot_clean -m /Volumes/Personal` merges them away. The Photos *app* cannot keep a library on exFAT, so photos stay plain folders, which every system can read. And the SSD is the **only copy** of what is on it: until the NAS exists, copy it to a second drive now and then; on NAS day it gets a nightly backup like the rest.
+
+**Downloads stay clean** because every browser asks where to save. For what still lands there: View › Sort By › *Date Added*, and empty the folder during the monthly routine.
+
+### 10. Languages: one manager per language, versions per project
+
+The rule you already apply to Python, extended: nothing is installed "for the whole system", every project says which versions it needs, and the shell switches when you `cd` into it.
+
+| Language | Manager | A project pins its versions with | Default elsewhere |
+| --- | --- | --- | --- |
+| Python | conda (Miniforge) | an environment per project, `environment.yml` | `base`, for one-off scripts |
+| Rust | rustup | `rust-toolchain.toml` | `rustup default stable` |
+| Node, Ruby, Go, Java… | **mise** | `mise.toml` (or `.nvmrc`, `.ruby-version`) | `~/.config/mise/config.toml` |
+
+**Python**, as before:
+
+```sh
+cenv thesis python=3.12       # conda create -n thesis python=3.12 (ipython comes with every new env)
+cact thesis                   # conda activate thesis
+pip install -e .              # pip inside an active env installs INTO that env: fine
+conda env export --from-history > environment.yml
+```
+
+**Node, Ruby and the rest, with mise:**
+
+```sh
+cd ~/code/my-site
+mise use node@22              # writes mise.toml here; `node` is 22 in this folder only
+node --version                # v22.x
+cd ~ && node --version        # the default (LTS) again
+mise use -g go@latest         # adds Go to the defaults (edits mise/.config/mise/config.toml in your dotfiles)
+mise ls                       # what is installed, and what is active here
+```
+
+The first time you enter a cloned project that has a `mise.toml`, mise asks you to `mise trust` it: such a file can set environment variables, so it waits for your yes. Ruby installs in seconds on Apple Silicon (mise uses prebuilt binaries). Global command-line tools from an ecosystem go through mise too, so they never depend on one project's version: `mise use -g npm:prettier`, `mise use -g gem:rubocop`.
+
+**Rust:** `rustup` is already the version manager. A project that needs a specific toolchain carries a `rust-toolchain.toml`, and `cargo` obeys it on its own.
+
+**Never** `sudo pip install`, `pip install --user`, `npm install -g` outside mise, or `conda init`. Homebrew holds tools and apps, never a language a project depends on, so `brew upgrade` cannot break a project.
+
+**Apple Silicon and deep learning.** No NVIDIA GPU, so no CUDA. PyTorch uses the Mac's GPU through `mps` (`torch.device("mps")` after `torch.backends.mps.is_available()`): good for debugging a training loop on a small batch; real training stays on the clusters.
+
+### 11. Claude in the terminal
+
+**Install and log in.** The installer already put Claude Code in `~/.local/bin/claude` with Anthropic's own installer, which updates itself. Run `claude` in any folder and log in in the browser.
+
+**What is kept, and where.** Moving to the terminal does not mean nothing is retained; it depends on how you log in:
+
+| Log in with | Used to train models? | Kept by Anthropic |
+| --- | --- | --- |
+| Your Pro or Max subscription | Only if *Help improve Claude* is on (claude.ai › Settings › Privacy) | 30 days with it off, 5 years with it on |
+| An API key from the Console | No | 30 days |
+
+On the Mac, every conversation is saved in plain text under `~/.claude/projects/`, by folder. Claude Code deletes them after 30 days by default; your settings keep them a year (`cleanupPeriodDays: 365`). They contain whatever you showed Claude, so FileVault matters, and so do the deny rules below.
+
+**`scripts/setup-claude.sh` (run by the installer)** writes `~/.claude/settings.json` from `claude/settings.json`: transcripts kept a year, error reports and surveys off, and Claude's file tools barred from `~/.ssh`, your homelab env file, `private_aliases`, `.env` files and git credentials. It also copies `claude/CLAUDE.md` to `~/.claude/CLAUDE.md`: your standing instructions, read at the start of every session (rigor first, LaTeX for equations, one machine per command block, never touch secrets). These two are copies, not links, because Claude Code writes to them itself.
+
+**Organising conversations: one folder per topic.** Claude Code groups sessions by the folder you start it in, and reads a `CLAUDE.md` found there. That gives you the equivalent of claude.ai's Projects:
+
+```sh
+mkdir -p ~/claude/homelab && cd ~/claude/homelab
+nvim CLAUDE.md               # what this topic is, decisions taken, where the files are
+claude -n bundle-v5          # start a session with a name you will recognise
+```
+
+| To | Do |
+| --- | --- |
+| Name the current session | `/rename backups-plan` |
+| Go back to the last session here | `claude --continue` |
+| Find any session | `claude --resume`, then type to search; <kbd>Ctrl</kbd>+<kbd>A</kbd> widens to every folder, <kbd>Ctrl</kbd>+<kbd>R</kbd> renames, <kbd>Space</kbd> previews |
+| Reopen one by name | `claude --resume backups-plan` |
+| Try another approach without losing this one | `/branch` |
+| Keep a conversation as a document | `/export ~/Notes/postdoc/claude/backups-plan.md` |
+
+For a code project, start Claude in the repository itself: its sessions and its own `CLAUDE.md` live there.
+
+**Skills.** The skills enabled on your claude.ai account (your writing styles, the rebuttal skill) are downloaded automatically into `~/.claude/skills/synced/` when you log in with the same account; they are read-only there. Skills you write for the terminal go in `~/.claude/skills/NAME/SKILL.md`. Keep those in a private Forgejo repository rather than in these public dotfiles, with the synced folder left out:
+
+```sh
+cd ~/.claude/skills && git init -q -b main && printf 'synced/\n' > .gitignore
+git remote add origin https://git.<domain>/<you>/claude-skills.git
+git pull origin main          # on a new Mac; on the first one, commit and push instead
+```
+
+**Other models.** Claude Code switches between Claude models (`/model`). For other providers:
+
+- **OpenCode** (`brew install opencode`, in `Brewfile.extras`) is an open-source terminal agent like Claude Code that works with Mistral, OpenAI, local models through Ollama, and Anthropic through an API key (not through your subscription).
+- **`llm`** (Simon Willison's) asks any model a question from the shell and logs every exchange in a SQLite database you can search: `llm logs -q "contrastive"`. Install it the conda way, in its own environment:
+
+  ```sh
+  cenv llm python=3.12 -y && conda run -n llm pip install llm llm-anthropic llm-mistral llm-ollama
+  ln -s ~/miniforge3/envs/llm/bin/llm ~/.local/bin/llm
+  llm keys set anthropic && llm keys set mistral
+  llm models                     # the names to pass with -m
+  ```
+
+  Upgrade it with `conda run -n llm pip install -U llm llm-anthropic llm-mistral llm-ollama`, which keeps the plugins.
+
+Unpublished results, papers you review and anything from the Ministry go to none of these.
+
+### 12. The research stack
+
+Each device keeps a full copy of your library and your notes; the Tiny only relays and stores. So the Mac works offline, and syncs when it sees the lab again.
+
+**Zotero.**
+1. Settings › Sync: sign in to your zotero.org account. Your items, notes, tags and annotations come back.
+2. Same pane, *File Syncing*: **WebDAV**, URL `dav.<domain>` with **https**, username `zotero`, the WebDAV password. Click *Verify Server*. Untick *Sync full-text content* so the papers' text stays at home.
+3. **Better BibTeX:** download its `.xpi`, then Tools › Plugins › gear menu › *Install Plugin From File*. Re-create the auto-export: right-click the collection › Export Collection › *Better BibLaTeX*, tick *Keep updated*, save to the same path your projects expect.
+4. Annotate only in Zotero's own reader: annotations live in Zotero's database, and other apps' annotations come back read-only.
+
+**Obsidian.**
+1. Create `~/Notes/postdoc` and open it as a vault in Obsidian.
+2. Install the community plugin *Self-hosted LiveSync*, then *Use a Setup URI*: paste the URI from Proton Pass and its passphrase, then *Restart and Fetch Data*.
+3. Install **ZotLit** (the Zotero bridge); it reads the local Zotero library.
+4. For Neovim, add `export OBSIDIAN_VAULT="$HOME/Notes/postdoc"` to `~/.local/bin/private_aliases`. Inside the vault, <kbd>Space</kbd> <kbd>o</kbd> <kbd>o</kbd> opens a note by name, <kbd>o</kbd> <kbd>s</kbd> searches, <kbd>o</kbd> <kbd>n</kbd> creates, <kbd>o</kbd> <kbd>t</kbd> opens today's note, <kbd>o</kbd> <kbd>b</kbd> lists backlinks. Sync still goes through the app: after a Neovim-only session, open Obsidian for a moment.
+
+**Overleaf** lives in Firefox at `latex.<domain>`. Upload the Better BibTeX `.bib` again when you add references, since Overleaf cannot reach the laptop.
+
+**Forgejo.** `git clone https://git.<domain>/<you>/<repo>.git`. At the first push git asks a username and password: the password is your Forgejo token, and macOS keeps it in the Keychain.
+
+### 13. Cluster projects
+
+Two ways; start with the first.
+
+- **Work on the cluster.** `ssh <cluster>`, then `tmux` and `nvim` *there*: `scripts/setup-slurm.sh` prepares a cluster with conda, and your dotfiles clone there as on any Linux machine. Nothing to mount, nothing breaks when the Wi-Fi drops, and `tmux` keeps your session while the lid is closed.
+- **Mount it with SSHFS.** The Brewfile installed **FUSE-T**, a FUSE implementation without a kernel extension (macFUSE's classic driver needs Recovery mode and a lower security setting on Apple Silicon). Its licence is free for non-commercial use.
+
+  ```sh
+  sshfs-mount <cluster>:/path/to/project ~/mnt/project
+  sshfs-umount ~/mnt/project
+  ```
+
+  The first time, if `ls ~/mnt/project` says *Operation not permitted*: System Settings › Privacy & Security › Files & Folders › Ghostty › **Network Volumes** on (FUSE-T serves the mount as a local network volume). `tmuxifier load-session project` mounts under `~/mnt` on the Mac.
+
+### 14. Security that costs nothing day to day
+
+Most of this is already done by the installer or by section 0. The rest:
+
+- [ ] **Touch ID for `sudo`**, including inside tmux: done by `macos-defaults.sh` (`/etc/pam.d/sudo_local`, which macOS updates keep).
+- [ ] **Advanced Data Protection** for iCloud: *Your name* › iCloud › Advanced Data Protection. Your iCloud data becomes end-to-end encrypted; Apple asks you to set a recovery key or contact first: the key goes in the emergency kit.
+- [ ] **One password manager everywhere:** Proton Pass in Firefox, Safari and on the phone; passkeys where sites offer them.
+- [ ] **A lock you will actually use:** System Settings › Desktop & Dock › Hot Corners… › bottom right: *Lock Screen*. Or <kbd>Ctrl</kbd>+<kbd>Cmd</kbd>+<kbd>Q</kbd>.
+- [ ] **On untrusted Wi-Fi:** in the Tailscale menu, *Exit Node* › the Pi. All your traffic then leaves through home, encrypted. ProtonVPN and Tailscale both want the default route and DNS, so running both at once is unreliable; use one or the other.
+- [ ] **Bluetooth, sharing:** System Settings › General › Sharing: everything off unless you use it.
+- [ ] **Claude Code** cannot read your keys or env files (section 11).
+
+Lockdown Mode is for people targeted by spyware; it would break too much for no gain here.
+
+### 15. What to remove, what to turn off
+
+Only five preinstalled apps can be deleted; the others are part of the sealed, read-only system volume (that is a security feature: nothing, not even malware, can modify them). All five come back from the App Store for free.
+
+| App | Advice |
+| --- | --- |
+| **GarageBand** | Remove (Finder › Applications › drag to the Bin). Its sound library takes more space than the app: also delete `/Library/Application Support/GarageBand` and `/Library/Audio/Apple Loops/Apple` |
+| **iMovie** | Remove unless you edit videos |
+| **Keynote**, **Numbers**, **Pages** | Keep if you ever need to open an Office or Keynote file without Office; otherwise remove |
+
+For the rest (Chess, News, Stocks, TV, Podcasts, Freeform…): right-click their Dock icons › Options › *Remove from Dock*, and never open them. In System Settings: *Notifications* off for apps you never asked to hear from; *Apple Intelligence & Siri* to your taste (most of it runs on the Mac; turn it off if you do not use it); Privacy & Security › *Location Services* › off for everything that does not need it (Maps, Find My, Weather can keep it).
+
+Do not install "cleaner" apps: AppCleaner (in `Brewfile.extras`) removes an app with its leftovers, and that is all a Mac needs.
+
+### 16. The look: close to Gruvbox Material, the native way
+
+macOS does not take themes, but its own settings get surprisingly close. System Settings › **Appearance**:
+
+| Setting | Value |
+| --- | --- |
+| Appearance | Dark (the installer sets it) |
+| Liquid Glass slider | Toward *Tinted*: less transparency, calmer surfaces |
+| Color (accent) | Orange |
+| Text highlight color | *Other…*, then `#D8A657` (Gruvbox Material's yellow) |
+| Folder color | Automatic, or Orange to match |
+| Icon & widget style | Dark |
+
+System Settings › **Wallpaper** › *Colors* › **+** › `#32302F`: the background of your terminal and Neovim, as a plain desktop. With the Dock hidden and AeroSpace's small gaps, the screen is your windows and nothing else.
+
+### 17. Check everything
+
+```sh
+bash ~/dotfiles/scripts/dry-run.sh           # tools, links, fonts, mise, Claude, Touch ID, Firefox, homelab
+bash ~/dotfiles/scripts/setup-homelab.sh -n  # the homelab part in detail
+brew bundle check --file ~/dotfiles/Brewfile # nothing missing
+aerospace reload-config --dry-run            # the window manager's file is valid
+```
+
+---
+
+## Every shortcut on one page
+
+<kbd>Ctrl</kbd> is the key labelled Caps Lock (section 1).
+
+**Launch and find**
+
+| Keys | Does |
+| --- | --- |
+| <kbd>Cmd</kbd>+<kbd>Space</kbd> | Spotlight: type a few letters of an app (`gho` › Ghostty), a file, a calculation |
+| …then <kbd>Cmd</kbd>+<kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd> | browse apps / files / actions / **clipboard history** |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> | drop-down terminal, anywhere |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Return</kbd> | the terminal workspace |
+| <kbd>Cmd</kbd>+<kbd>Tab</kbd> | switch app (AeroSpace follows to its workspace) |
+
+In Spotlight's actions (<kbd>Cmd</kbd>+<kbd>3</kbd>), *Add Quick Keys* gives any action a two-letter code: `nr` for a new reminder, for instance.
+
+**Workspaces and windows (AeroSpace):** the table in section 5.
+
+**Everywhere**
+
+| Keys | Does |
+| --- | --- |
+| <kbd>Cmd</kbd>+<kbd>Q</kbd> / <kbd>W</kbd> / <kbd>H</kbd> / <kbd>M</kbd> | quit / close window / hide app / minimise |
+| <kbd>Cmd</kbd>+<kbd>,</kbd> | settings of the app in front |
+| <kbd>Ctrl</kbd>+<kbd>Cmd</kbd>+<kbd>Q</kbd> | lock the screen |
+| <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>Esc</kbd> | force-quit a frozen app |
+| <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>4</kbd> | screenshot a region (then <kbd>Space</kbd> for a window); add <kbd>Ctrl</kbd> to copy instead of saving |
+| <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>5</kbd> | screenshot and screen-recording panel |
+| <kbd>Fn</kbd>/🌐+<kbd>E</kbd> | emoji and symbols (∑, →, ≈) |
+| <kbd>Ctrl</kbd>+<kbd>Cmd</kbd> + drag | move a window from anywhere inside it |
+
+**Text, in any app**
+
+| Keys | Does |
+| --- | --- |
+| <kbd>Option</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | jump a word |
+| <kbd>Cmd</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | start / end of line |
+| <kbd>Cmd</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> | top / bottom of the document |
+| <kbd>Option</kbd>+<kbd>⌫</kbd> | delete the previous word |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>E</kbd> / <kbd>K</kbd> | start of line, end of line, delete to end (as in your shell) |
+
+**Finder**
+
+| Keys | Does |
+| --- | --- |
+| <kbd>Space</kbd> | Quick Look: preview a PDF, image or CSV |
+| <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | go to a path you type (`~/code`) |
+| <kbd>Cmd</kbd>+<kbd>↑</kbd> / <kbd>Cmd</kbd>+<kbd>↓</kbd> | parent folder / open |
+| <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>C</kbd> | copy the selected file's full path |
+| <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd> | show / hide hidden files |
+| <kbd>Cmd</kbd>+<kbd>⌫</kbd> | move to the Bin |
+
+**Ghostty:** <kbd>Cmd</kbd>+<kbd>N</kbd> new window, <kbd>Cmd</kbd>+<kbd>F</kbd> search the scrollback, <kbd>Cmd</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> font size, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>,</kbd> reload the config. Inside, tmux and Neovim keep every binding you know.
+
+---
+
+## Ubuntu
+
+The flow is the same; only the tools differ. Ubuntu keeps kitty as its terminal and GNOME's own workspaces.
+
+```sh
+bash <(curl -fsSL https://raw.githubusercontent.com/Madjakul/dotfiles/main/install.ubuntu.sh)
+```
+
+Then sections 6 and 10 to 13 above, with these differences:
+
+- **Tailscale** is a command, not an app:
+
+  ```sh
+  curl -fsSL https://tailscale.com/install.sh | sh
+  sudo tailscale up --accept-routes     # the subnet routes ("Use Tailscale subnets")
+  ```
+
+  For names at home, follow the guide's 4.14 (set the home Wi-Fi profile's DNS to the Pi then the Tiny, by its UUID). Or add `sudo tailscale set --accept-dns` to let Tailscale's DNS answer everywhere, as on the Mac.
+- **Firefox:** `bash scripts/setup-firefox.sh` finds the snap's profile too.
+- **Privacy on other people's Wi-Fi**: the guide's lock-down list (4.8) has the NetworkManager file for a random MAC address and no hostname. macOS does this by default.
+- **Keys**: `ssh-add ~/.ssh/pi_ed25519 ~/.ssh/tiny_ed25519` once per session (no Keychain).
+- **SSHFS** works out of the box (`sshfs-mount`, `sshfs-umount`).
+- **mise** is optional on Ubuntu: `curl https://mise.run | sh`; `.zshrc` activates it when present.
+
+### Bringing the current Ubuntu laptop up to date
+
+This laptop predates these changes: its `~/.zshrc` is a plain file (Oh My Zsh's installer blocked the link), `homelab-tools.zsh` was installed by the homelab bundle, and Tailscale is not installed. To align it:
+
+```sh
+cd ~/dotfiles && git pull
+bash scripts/stow-all.sh -n          # preview: shows ~/.zshrc and homelab-tools.zsh moving to a backup
+bash scripts/setup-homelab.sh        # first run: creates ~/.config/homelab/env; fill it, run again
+exec zsh
+```
+
+Your old files land in `~/.dotfiles-backup/<date>/`. The repository's `.zshrc` already does everything they did: it finds conda by itself, and loads the toolbox shortcuts and `hl`. From now on, skip the bundle's `laptop/setup-laptop.sh`; this script replaces it.
+
+### Retiring the no-admin workarounds
+
+These dotfiles were born on a work PC without administrator rights, and this laptop still carries three of the workarounds. On a machine you own, each one now does more harm than good. A Mac needs none of this: zsh is its default shell, and the installer never uses `pip --user`.
+
+**1. bash that turns into zsh.** Your account's login shell is still `/bin/bash`; the last lines of `~/.bashrc` set `SHELL=zsh` and replace bash with zsh. It works, but every terminal starts two shells. The zsh inherits a PATH built by bash, with old entries such as `~/Apps/zotero` and a Neovim folder in `/opt` that no longer exists. Typing `bash` to test a script lands you back in zsh. And `$SHELL` lies, which is why the installer never fixed it. Fix it in this order (the other order leaves new terminals in plain bash):
+
+```sh
+chsh -s "$(command -v zsh)"         # asks your password; takes effect at next login
+# log out and back in, then check:
+getent passwd "$USER" | cut -d: -f7 # /usr/bin/zsh
+nvim ~/.bashrc                      # now delete the "export SHELL=... / exec /usr/bin/zsh -l" block
+                                    # and the long "export PATH=/usr/local/go/bin:..." line
+```
+
+If you still use Go or yazi, add their folders to the PATH in `private_aliases` instead (`export PATH="$PATH:/usr/local/go/bin"`), or let mise manage Go (`mise use -g go@latest`).
+
+**2. Packages installed with `pip install --user`.** Without admin rights, `pip install --user` was the only way to install tools. It left 127 commands in `~/.local/bin` (`huggingface-cli`, `wandb`, `transformers-cli`, ...) and 614 packages in `~/.local/lib/python3.10`. That folder is dangerous: Python adds it to every 3.10 interpreter, *including conda environments*, so a 3.10 env would quietly import an old `torch` from there. `.zshrc` now sets `PYTHONNOUSERSITE=1`, which turns that folder off. As a result, those 127 commands stop working. That is intended: install what you still use into conda instead, then delete the leftovers.
+
+```sh
+cact base && pip install "huggingface_hub[cli]" wandb   # or into the project env that needs them
+# when nothing you need is left there:
+rm -rf ~/.local/lib/python3.10
+cd ~/.local/bin && grep -l '^#!/usr/bin/python3' * | xargs rm   # removes only pip --user scripts
+```
+
+Also in `~/.local/bin`: old standalone copies of `oh-my-posh` and `ruff`. Homebrew's `oh-my-posh` and Mason's `ruff` are the ones in use, so you can delete both.
+
+**3. Apps unpacked into your home folder** (Zotero in `~/Apps/zotero`). They work, but nothing updates them. With admin rights, install Zotero with its official `.deb` repository or Flatpak, and remove the folder once your data directory (`~/Zotero`, separate from the app) is confirmed intact.
+
+`bash ~/dotfiles/scripts/dry-run.sh` checks the login shell and warns while `~/.bashrc` still contains the `exec zsh` line.
+
+---
+
+## macOS for a Linux user
+
+### What is different, in one page
+
+- **<kbd>Cmd</kbd> is the "app" key; <kbd>Ctrl</kbd> stays <kbd>Ctrl</kbd>** (section 1). Copy and paste are <kbd>Cmd</kbd>+<kbd>C</kbd>/<kbd>V</kbd> everywhere, including in Ghostty, which frees <kbd>Ctrl</kbd> entirely for the terminal.
+- **Closing a window is not quitting.** The red button closes the window; the app keeps running (dot under its Dock icon). <kbd>Cmd</kbd>+<kbd>Q</kbd> quits.
+- **One menu bar, at the top, for the app in front.** An app's settings are always in its menu, or <kbd>Cmd</kbd>+<kbd>,</kbd>.
+- **The file system is case-insensitive.** `Data.csv` and `data.csv` are the same file. A git repository holding both, or a rename that only changes case, misbehaves. Rename in two steps (`git mv a tmp && git mv tmp A`).
+- **The command-line tools are BSD, not GNU.** `sed -i` needs `sed -i ''`, `readlink -f` and `date -d` differ. Homebrew's `coreutils` (installed) provides the GNU versions with a `g` prefix (`gls`, `greadlink`, `gdate`); your `ls` aliases already use `gls`.
+- **Where things live.** Apps in `/Applications`; Homebrew in `/opt/homebrew`; app data in `~/Library` (hidden in Finder: <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd> shows hidden files).
+- **Gatekeeper.** An app from the internet that is not notarized "cannot be opened". If you trust it: System Settings › Privacy & Security › *Open Anyway*, just after the refusal.
+- **Permissions are per app.** A terminal that cannot read a folder, a window manager that cannot move windows: System Settings › Privacy & Security lists who may do what (Accessibility, Files & Folders, Full Disk Access).
+
+**Small commands worth knowing.** Each is built in:
+
+| Command | What it does |
+| --- | --- |
+| `open .` / `open paper.pdf` / `open -a Zotero` | Open the folder in Finder, a file in its default app, an app |
+| `pbcopy` / `pbpaste` | The clipboard from the shell: `cat key.pub \| pbcopy` |
+| `caffeinate -i python run.py` | Keep the Mac awake while the command runs |
+| `mdfind "contrastive learning"` | Spotlight's full-text search, from the terminal |
+| `say "training finished"` | Speaks: `python run.py; say done` |
+| `softwareupdate -l` | Pending macOS updates |
+
+### Optional apps
+
+`Brewfile.extras` lists them, one comment each; delete the lines you do not want, then `brew bundle --file ~/dotfiles/Brewfile.extras`.
+
+| App | For |
+| --- | --- |
+| Stats, Ice | System load in the menu bar; tidying menu-bar icons behind the notch |
+| Skim | PDF viewer that reloads when LaTeX recompiles, with SyncTeX (click the PDF, jump to the source) |
+| OrbStack | Docker and Linux VMs, much lighter than Docker Desktop: rehearse a compose change before the Tiny |
+| The Unarchiver, IINA, AppCleaner | Any archive; any video; removing an app with its leftovers |
+| Raycast (commented out) | Snippets and extensions; Spotlight now covers launching, actions and clipboard history |
+| Claude desktop app, OpenCode (commented out) | Chat and Projects in a window; another terminal agent for non-Claude models |
+
+To find anything else: `brew search name`, then `brew install --cask name` for an app or `brew install name` for a command. Add the line to a Brewfile if you want it on the next machine too.
+
+### Keeping it clean, once a month
+
+Do this alongside the homelab's monthly routine:
+
+```sh
+brew update && brew upgrade               # every tool and app Homebrew owns
+brew bundle cleanup --file ~/dotfiles/Brewfile   # lists what is installed but not in the Brewfile
+brew cleanup                              # old versions and caches
+mise up                                   # Node, Ruby... within the versions you asked for
+rustup update
+conda update -n base conda                # conda itself
+conda env list                            # remove dead projects: crm NAME
+nvim                                      # then :Lazy sync and :Mason
+softwareupdate -l                         # macOS updates
+```
+
+Ghostty, Firefox, Helium, Zotero, Obsidian, Spotify and Claude Code update themselves. `brew bundle cleanup` is the habit that keeps the Mac clean: anything not in a Brewfile is something you installed once and forgot. Either add it to a Brewfile or remove it with `brew uninstall`.

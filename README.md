@@ -1,6 +1,6 @@
 # Dotfiles
 
-Gruvbox Material-themed development environment for NLP research. Built around Neovim + Tmux + ZSH on Ubuntu and macOS, with first-class support for SSHFS-mounted projects on SLURM compute servers.
+Gruvbox Material-themed development environment for NLP research. Built around Neovim + Tmux + ZSH on Ubuntu and macOS, with first-class support for SSHFS-mounted projects on SLURM compute servers. On macOS it adds Ghostty, AeroSpace workspaces, mise for language runtimes, a hardened Firefox and Claude Code settings.
 
 ## Quick Install
 
@@ -34,7 +34,7 @@ bash scripts/dry-run.sh
 bash scripts/setup-homelab.sh
 ```
 
-**New machine?** [`new-config.md`](./new-config.md) walks through everything, from cloning this repository to Zotero, Obsidian and the tailnet, plus a macOS primer.
+**New machine?** [`new-config.md`](./new-config.md) walks through everything: keyboard, workspaces, browsers, files, languages, Claude in the terminal, the homelab, security, and every shortcut on one page.
 
 ## Manual Installation
 
@@ -50,7 +50,25 @@ Never run `conda init`: `.zshrc` finds conda by itself, and `conda init` would w
 
 ## What's Included
 
-### [Kitty Terminal](https://sw.kovidgoyal.net/kitty/binary/)
+### [Ghostty](https://ghostty.org) (macOS)
+
+Native macOS terminal with the same Gruvbox Material palette (soft background), RobotoMono Nerd Font, a drop-down terminal on <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd>, and the left Option key as Alt (the right one keeps typing AZERTY symbols). Tabs and splits are left to tmux.
+
+**Config:** [`.config/ghostty/`](./ghostty/.config/ghostty/)
+
+### [AeroSpace](https://nikitabobko.github.io/AeroSpace/guide) (macOS)
+
+i3-like tiling and five workspaces (Home, Music, Write, Code, Spare): every app lands in its own, the set opens at login, and two screens are handled. All shortcuts use <kbd>Ctrl</kbd>+<kbd>Option</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd> so they never steal an AZERTY character; the table is at the top of the file.
+
+**Config:** [`.config/aerospace/aerospace.toml`](./aerospace/.config/aerospace/aerospace.toml)
+
+### [mise](https://mise.jdx.dev)
+
+Node, Ruby, Go and friends in the version each project asks for (`mise.toml`, `.nvmrc`, `.ruby-version`), switched on `cd`, like conda for Python. Python stays with conda and Rust with rustup.
+
+**Config:** [`.config/mise/config.toml`](./mise/.config/mise/config.toml)
+
+### [Kitty Terminal](https://sw.kovidgoyal.net/kitty/binary/) (Ubuntu)
 
 Gruvbox Material-themed terminal emulator with RobotoMono Nerd Font (including proper italic support for code comments) and a powerline-style tab bar. Icons are mapped to the always-latest Symbols Nerd Font, so they render whatever the text font's version. Per-OS settings live in `macos.conf` / `linux.conf`.
 
@@ -61,12 +79,6 @@ Gruvbox Material-themed terminal emulator with RobotoMono Nerd Font (including p
 Gruvbox Material-colored prompt with Git status, Python/Conda environment detection, Rust version, and execution time for long commands.
 
 **Config:** [`.config/ohmyposh/`](./ohmyposh/.config/ohmyposh/)
-
-### [Rofi](https://github.com/davatorium/rofi) (Linux only)
-
-Gruvbox-themed application launcher and window switcher. Toggle with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>.
-
-**Config:** [`.config/rofi/`](./rofi/.config/rofi/)
 
 ### [Tmux](https://github.com/tmux/tmux)
 
@@ -128,6 +140,11 @@ Zinit-managed plugins (syntax highlighting, autosuggestions, fzf-tab) with conda
 | Script | Description |
 |--------|-------------|
 | `scripts/stow-all.sh` | Link the dotfiles into `$HOME`, backing up files in the way |
+| `scripts/macos-defaults.sh` | macOS settings, one commented line each; firewall and Touch ID for `sudo` (`-n` to preview) |
+| `scripts/setup-firefox.sh` | Copy `firefox/user.js` (hardened, low-friction) into your Firefox profile, with your homelab domain |
+| `scripts/setup-claude.sh` | Claude Code's `~/.claude/settings.json` and `CLAUDE.md` from `claude/` (merged, never overwritten) |
+| `scripts/new-device-keys.sh` | Give a new laptop its own homelab SSH keys |
+| `scripts/authorize-device.sh` | On a laptop the servers accept: authorize a new laptop's keys on the Pi and the Tiny |
 | `scripts/setup-homelab.sh` | SSH hosts, keys, Tailscale and DNS checks for the homelab (values in `~/.config/homelab/env`) |
 | `scripts/boot-cleanup.sh` | Purge old kernels from `/boot` (run before `apt upgrade` when it fills up) |
 | `scripts/setup-slurm.sh` | Bootstrap a SLURM server with Miniconda, cache dirs, and CLI tools |
@@ -139,9 +156,10 @@ Zinit-managed plugins (syntax highlighting, autosuggestions, fzf-tab) with conda
 | Source | What | Why |
 |--------|------|-----|
 | **apt** (Ubuntu) | Build tools, sshfs, rofi, btop, ripgrep | System-level, stable |
-| **brew** | Ubuntu: Neovim, node, fzf, lazygit, tmux. macOS: everything, listed in [`Brewfile`](./Brewfile) | Up-to-date versions; no third-party taps |
+| **brew** | Ubuntu: Neovim, node, fzf, lazygit, tmux. macOS: tools and apps, listed in [`Brewfile`](./Brewfile) | Up-to-date versions; three third-party items, trusted by name |
 | **conda** (Miniforge) | Python itself, envs, ML packages | Isolated environments, clean system |
-| **curl** | Kitty and fonts (Ubuntu), Rust, Oh My Zsh | Official install methods |
+| **mise** (macOS) | Node, Ruby, Go: per-project versions | No runtime installed system-wide |
+| **curl** | Kitty and fonts (Ubuntu), Rust, Oh My Zsh, Claude Code | Official install methods |
 
 ## SLURM Server Setup
 
