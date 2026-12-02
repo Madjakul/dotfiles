@@ -4,10 +4,14 @@
 #   brew bundle check --file ~/dotfiles/Brewfile      is anything missing?
 #   brew bundle cleanup --file ~/dotfiles/Brewfile    list what is installed but NOT listed here
 #
-# Python is deliberately absent: Python comes from conda (Miniforge, installed by
-# install.macos.sh), so the system stays clean. Optional apps live in Brewfile.extras.
-# No third-party taps: Homebrew 6 asks you to trust each tap, and everything below is
-# in homebrew-core or the official cask repository.
+# Runtimes are deliberately absent: Python comes from conda (Miniforge), Rust from
+# rustup, Node and Ruby from mise (mise/.config/mise/config.toml). Homebrew holds
+# tools and apps only, so `brew upgrade` can never break a project.
+#
+# Homebrew 6 runs code from a third-party tap only once you trust it. Three items
+# below come from such taps; install.macos.sh trusts exactly those three, by name
+# (`brew trust --cask OWNER/TAP/NAME`), before running this file.
+# Optional apps live in Brewfile.extras.
 
 # ====== Shell & terminal ======
 brew "git"
@@ -24,24 +28,43 @@ brew "coreutils"      # GNU ls (gls) so colors and fzf-tab previews match Linux
 brew "watch"          # used by the gpuw/nvw aliases on servers; handy for anything
 brew "wget"
 brew "jq"
+brew "mise"           # Node, Ruby, Go... per project, like conda for Python
+brew "pam-reattach"   # Touch ID for sudo inside tmux (scripts/macos-defaults.sh)
 
 # ====== Editor ======
 brew "neovim"
-brew "node"           # Copilot, Mason's pyright/prettier
 brew "luarocks"
 brew "tree-sitter-cli" # nvim-treesitter builds parsers with it
 brew "lazygit"
+# Node for Copilot and Mason comes from mise (node = "lts"), not from here.
 
 # ====== Work ======
 brew "openconnect"    # the institute VPN alias in private_aliases
 
-# ====== Terminal app and fonts ======
-cask "kitty"
+# ====== Terminal, windows, fonts ======
+cask "ghostty"        # the Mac terminal (kitty stays on Ubuntu)
+cask "nikitabobko/tap/aerospace"   # tiling + workspaces (third-party tap, trusted by name)
 cask "font-roboto-mono-nerd-font"
-cask "font-symbols-only-nerd-font" # icon fallback, see kitty.conf symbol_map
+cask "font-symbols-only-nerd-font" # icon fallback for kitty and other apps
+
+# ====== Browsers ======
+# Safari is built in: mail, calendar, banking, anything that needs your accounts.
+cask "firefox"        # research and everyday browsing, hardened by scripts/setup-firefox.sh
+cask "helium-browser" # Chromium without Google, uBlock Origin built in, updates itself:
+                      # YouTube, and the sites that only work in Chrome
 
 # ====== Research stack and homelab ======
 cask "tailscale-app"  # standalone Tailscale app (menu bar + CLI)
 cask "zotero"
 cask "obsidian"
-cask "firefox"
+
+# ====== Everyday ======
+cask "proton-pass"    # passwords, passkeys, TOTP codes, and a copy of your SSH keys
+cask "cryptomator"    # encrypted vault on the personal SSD, readable on Linux and Windows too
+cask "spotify"
+
+# ====== Cluster mounts (sshfs) ======
+# FUSE-T: FUSE without a kernel extension, so no trip to Recovery mode.
+# Free for non-commercial use (its licence); third-party tap, trusted by name.
+cask "macos-fuse-t/homebrew-cask/fuse-t"
+cask "macos-fuse-t/homebrew-cask/fuse-t-sshfs"

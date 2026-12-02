@@ -19,9 +19,12 @@ _tools_ext() { local e="${1##*.}"; print -r -- "${e:l}"; }
 toolson() { case "$1" in tiny) export TOOLS_HOST=tools-tiny ;; pi) export TOOLS_HOST=tools ;;
             *) print -r -- "usage: toolson pi|tiny (now: ${TOOLS_HOST:-tools})"; return 2 ;; esac; }
 # ssh to the chosen copy; exit code 255 means ssh itself failed (host down or unreachable).
+# `command ssh` skips any shell function named ssh (kitten ssh, Ghostty's ssh
+# integration): those run extra commands on the server, which the toolbox key's
+# forced command refuses.
 _tools() {
   local h=${TOOLS_HOST:-tools} rc other=tiny
-  ssh -o ConnectTimeout=5 "$h" "$@"; rc=$?
+  command ssh -o ConnectTimeout=5 "$h" "$@"; rc=$?
   if (( rc == 255 )); then
     [[ $h == tools-tiny ]] && other=pi
     print -u2 -- "toolbox on $h unreachable; try: toolson $other"

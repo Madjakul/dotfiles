@@ -1,0 +1,184 @@
+# aerospace/.config/aerospace/aerospace.toml
+# AeroSpace: i3-like tiling and workspaces for macOS (written for AeroSpace 0.21).
+# Docs: https://nikitabobko.github.io/AeroSpace/guide
+#
+# Apply a change: Ctrl-Option-S, then Esc (reload). Errors show in a pop-up.
+#
+# ┌───────────────────────── The keyboard, in one table ──────────────────────────┐
+# │ Ctrl-Option ← / →           previous / next workspace (the Ubuntu habit)      │
+# │ Ctrl-Option 1 2 3 4 5       Home, Music, Write, Code, Spare                   │
+# │ Ctrl-Option-Shift 1…5       send the window there, and follow it             │
+# │ Ctrl-Option-Shift ← / →     send the window to the previous / next workspace │
+# │ Ctrl-Shift ← / →            move the window left / right; at the edge of the │
+# │                             screen it crosses to the other screen            │
+# │ Ctrl-Shift ↑                whole screen on / off                             │
+# │ Ctrl-Shift ↓                side by side ⇄ one above the other               │
+# │ Ctrl-Option H J K L         focus the window on the left / below / above /   │
+# │                             right (same as Ctrl-hjkl between tmux panes)      │
+# │ Ctrl-Option Tab             back to the workspace you were on                 │
+# │ Ctrl-Option F               this window floats / tiles again                  │
+# │ Ctrl-Option R               resize mode: arrows resize, Esc leaves            │
+# │ Ctrl-Option Return          go to the terminal (Code workspace)               │
+# │ Ctrl-Option T               drop-down terminal anywhere (bound in Ghostty)    │
+# │ Ctrl-Option S               service mode: Esc reload, R reset, B balance     │
+# └────────────────────────────────────────────────────────────────────────────────┘
+#
+# Why Ctrl-Option: on a French AZERTY Mac, Option alone types characters
+# (Option-( is {, Option-Shift-L is |). Ctrl-Option types nothing, so these
+# shortcuts never steal a character from you, in any app.
+#
+# AZERTY and letters: AeroSpace binds PHYSICAL keys named after a US keyboard.
+# H J K L F R S T sit in the same place on both layouts, so they are safe. A Q Z W M
+# and the punctuation keys move: avoid them here, or see key-mapping below.
+
+config-version = 2
+
+# Started by macOS at login (AeroSpace adds itself to Login Items).
+start-at-login = true
+
+# Edit this file and it reloads by itself.
+auto-reload-config = true
+
+# At login, open the apps of every workspace. -g opens without stealing focus.
+# The rules at the bottom of this file send each window to its workspace.
+# Remove a line to stop opening that app at login; nothing else changes.
+after-startup-command = [
+    'exec-and-forget open -g -a Mail',
+    'exec-and-forget open -g -a Calendar',
+    'exec-and-forget open -g -a Safari',
+    'exec-and-forget open -g -a Spotify',
+    'exec-and-forget open -g -a Obsidian',
+    'exec-and-forget open -g -a Zotero',
+    'exec-and-forget open -g -a Firefox',
+    'exec-and-forget open -g -a Ghostty',
+]
+
+# Workspaces that exist even when empty, so Ctrl-Option ←/→ always walks the same
+# five: 1 Home, 2 Music, 3 Write, 4 Code, 5 Spare.
+persistent-workspaces = ['1', '2', '3', '4', '5']
+
+# Layout: a new window shares the screen with the others, side by side on a wide
+# screen, stacked on a tall one.
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'auto'
+accordion-padding = 30
+
+# The mouse jumps to the screen you switch to, so the two never disagree.
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+
+# Cmd-H (hide) fights tiling; unhide such apps automatically.
+automatically-unhide-macos-hidden-apps = true
+
+key-mapping.preset = 'qwerty'
+
+# Sober gaps: enough to see where one window ends.
+gaps.inner.horizontal = 8
+gaps.inner.vertical = 8
+gaps.outer.left = 8
+gaps.outer.bottom = 8
+gaps.outer.top = 8
+gaps.outer.right = 8
+
+# ====== Two screens ======
+# Home and Music stay on the laptop's own screen; Write and Code go to the other
+# one. With the laptop alone (or lid closed), nothing matches and every workspace
+# simply lives on the screen you have.
+# If you make the external screen your MAIN display (menu bar on it), 'secondary'
+# becomes the laptop: replace it with a word from the external screen's name,
+# as printed by `aerospace list-monitors`.
+[workspace-to-monitor-force-assignment]
+    1 = 'built-in'
+    2 = 'built-in'
+    3 = 'secondary'
+    4 = 'secondary'
+
+[mode.main.binding]
+    # Workspaces
+    ctrl-alt-left = 'workspace --wrap-around prev'
+    ctrl-alt-right = 'workspace --wrap-around next'
+    ctrl-alt-1 = 'workspace 1'
+    ctrl-alt-2 = 'workspace 2'
+    ctrl-alt-3 = 'workspace 3'
+    ctrl-alt-4 = 'workspace 4'
+    ctrl-alt-5 = 'workspace 5'
+    ctrl-alt-tab = 'workspace-back-and-forth'
+
+    # Send the focused window elsewhere, and follow it
+    ctrl-alt-shift-1 = 'move-node-to-workspace --focus-follows-window 1'
+    ctrl-alt-shift-2 = 'move-node-to-workspace --focus-follows-window 2'
+    ctrl-alt-shift-3 = 'move-node-to-workspace --focus-follows-window 3'
+    ctrl-alt-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
+    ctrl-alt-shift-5 = 'move-node-to-workspace --focus-follows-window 5'
+    ctrl-alt-shift-left = 'move-node-to-workspace --wrap-around --focus-follows-window prev'
+    ctrl-alt-shift-right = 'move-node-to-workspace --wrap-around --focus-follows-window next'
+
+    # Arrange: halves, whole screen, the other screen
+    ctrl-shift-left = 'move --boundaries all-monitors-outer-frame left'
+    ctrl-shift-right = 'move --boundaries all-monitors-outer-frame right'
+    ctrl-shift-up = 'fullscreen'
+    ctrl-shift-down = 'layout tiles horizontal vertical'
+
+    # Focus, vim-style
+    ctrl-alt-h = 'focus --boundaries all-monitors-outer-frame left'
+    ctrl-alt-j = 'focus down'
+    ctrl-alt-k = 'focus up'
+    ctrl-alt-l = 'focus --boundaries all-monitors-outer-frame right'
+
+    ctrl-alt-f = 'layout floating tiling'
+    ctrl-alt-r = 'mode resize'
+    ctrl-alt-s = 'mode service'
+
+    # The terminal lives in Code. Ctrl-Option-T (the drop-down) is Ghostty's own.
+    ctrl-alt-enter = ['workspace 4', 'exec-and-forget open -a Ghostty']
+
+[mode.resize.binding]
+    left = 'resize width -50'
+    right = 'resize width +50'
+    up = 'resize height +50'
+    down = 'resize height -50'
+    b = ['balance-sizes', 'mode main']
+    enter = 'mode main'
+    esc = 'mode main'
+
+[mode.service.binding]
+    esc = ['reload-config', 'mode main']
+    r = ['flatten-workspace-tree', 'mode main']   # reset this workspace's layout
+    b = ['balance-sizes', 'mode main']            # equal sizes
+    f = ['layout floating tiling', 'mode main']
+    backspace = ['close-all-windows-but-current', 'mode main']
+
+# ====== Where each app lives ======
+# Find an app's id: `aerospace list-apps` while it runs.
+# Rules are read from top to bottom; the first match wins.
+
+# Small utility windows float instead of taking half a screen
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.apple.systempreferences || test %{app-bundle-id} = com.apple.finder || test %{app-bundle-id} = com.apple.calculator || test %{app-bundle-id} = me.proton.pass.electron || test %{app-bundle-id} = org.cryptomator || test %{app-bundle-id} = com.apple.archiveutility'
+    run = 'layout floating'
+
+# 1 Home: mail, calendar, accounts
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.apple.mail || test %{app-bundle-id} = com.apple.iCal || test %{app-bundle-id} = com.apple.Safari || test %{app-bundle-id} = com.apple.reminders || test %{app-bundle-id} = com.apple.MobileSMS'
+    run = 'move-node-to-workspace 1'
+
+# Safari web apps (Safari > File > Add to Dock), e.g. Proton Mail
+[[on-window-detected]]
+    if = 'test %{app-name} ~= ^proton.mail'
+    run = 'move-node-to-workspace 1'
+
+# 2 Music: Spotify, and Helium (YouTube, with its built-in uBlock Origin)
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.spotify.client || test %{app-bundle-id} = net.imput.helium'
+    run = 'move-node-to-workspace 2'
+
+# 3 Write: notes, references, the research browser, PDFs
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = md.obsidian || test %{app-bundle-id} = org.zotero.zotero || test %{app-bundle-id} = org.mozilla.firefox || test %{app-bundle-id} = net.sourceforge.skim-app.skim'
+    run = 'move-node-to-workspace 3'
+
+# 4 Code: the terminal (tmux inside). The drop-down terminal is never touched.
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.mitchellh.ghostty'
+    run = ['layout tiling', 'move-node-to-workspace 4']

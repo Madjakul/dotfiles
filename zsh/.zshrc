@@ -111,6 +111,12 @@ for _conda_root in "$HOME/miniforge3" "$HOME/miniconda3" "$HOME/anaconda3"; do
 done
 unset _conda_root _conda_hook
 
+# ====== Language runtimes: mise ======
+# Node, Ruby, Go... in the version each project asks for (mise.toml, .nvmrc,
+# .ruby-version), switched on `cd`. Defaults: ~/.config/mise/config.toml.
+# Python stays with conda (above); Rust with rustup (~/.cargo/env).
+command -v mise &>/dev/null && eval "$(mise activate zsh)"
+
 # ====== Shell Integrations ======
 # Oh My Posh prompt (Gruvbox Material themed)
 eval "$(oh-my-posh init zsh --config $HOME/.config/ohmyposh/custom_gruvbox.toml)"
@@ -147,12 +153,8 @@ alias edit-zsh="nvim ~/.zshrc"
 # System monitoring (btop replaces htop)
 alias htop="btop"
 
-# Kitty update
-if (( IS_MAC )); then
-    alias update-kitty="brew upgrade --cask kitty"
-else
-    alias update-kitty="curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin"
-fi
+# Terminal update: Ghostty updates itself on the Mac; kitty on Linux
+(( IS_MAC )) || alias update-kitty="curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin"
 
 # ====== Conda Helpers ======
 # Quick environment creation for ML projects
@@ -186,15 +188,16 @@ alias sgpu2="srun --gres=gpu:2 --time=4:00:00 --pty bash"
 alias sacct-me="sacct -u $USER --format=JobID,JobName,Partition,State,ExitCode,Elapsed,MaxRSS,MaxVMSize"
 
 # ====== SSHFS Helpers ======
-# Mount a remote project directory. On macOS this needs macFUSE + sshfs-mac
-# (new-config.md, "Mounting cluster projects on macOS").
+# Mount a remote project directory. On macOS this needs FUSE-T and its sshfs
+# (new-config.md, "Cluster projects"); mount under ~/mnt, never ~/Documents.
 sshfs-mount() {
     local remote="$1"  # e.g., user@server:/path/to/project
-    local local_dir="$2"  # e.g., ~/Documents/ProjectName
+    local local_dir="$2"  # e.g., ~/mnt/ProjectName
     mkdir -p "$local_dir"
     local extra=()
-    # Name the volume in Finder, and keep Finder's .DS_Store/._ files off the server
-    (( IS_MAC )) && extra=(-o "volname=${local_dir:t}" -o noappledouble)
+    # Name the volume in Finder. FUSE-T serves the mount as a local network
+    # volume, so DSDontWriteNetworkStores (macos-defaults.sh) keeps .DS_Store off it.
+    (( IS_MAC )) && extra=(-o "volname=${local_dir:t}")
     sshfs "$remote" "$local_dir" \
         -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3 \
         -o cache=yes,kernel_cache,compression=no "${extra[@]}" \

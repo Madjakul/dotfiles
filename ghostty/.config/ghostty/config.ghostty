@@ -1,0 +1,72 @@
+# ghostty/.config/ghostty/config.ghostty (the file name Ghostty 1.3+ looks for first)
+# Ghostty: the terminal on macOS (kitty stays the terminal on Ubuntu).
+# Reload without restarting: Cmd-Shift-, . Every key: `ghostty +show-config --default --docs`.
+#
+# Why Ghostty on the Mac: a native AppKit app (real macOS windows, Secure Keyboard
+# Entry, system fullscreen), a drop-down "quick terminal" on a global shortcut, and
+# Nerd Font icons built in. It speaks the kitty keyboard and graphics protocols,
+# so Neovim, tmux and image previews behave as they do in kitty.
+
+# ====== Theme ======
+# Same palette as kitty and Neovim: Gruvbox Material, dark, soft background.
+# The file lives next to this one, in themes/.
+theme = gruvbox-material-dark-soft
+
+# ====== Font ======
+# Retina screens: 14 pt here reads like 12 pt on the Ubuntu laptop.
+font-family = RobotoMono Nerd Font Mono
+font-size = 14
+font-thicken = false
+# Icons: Ghostty ships Nerd Font symbols as a built-in fallback, so blank boxes
+# from an outdated font are not a problem here (kitty needed symbol_map for this).
+
+# ====== Window ======
+# AeroSpace tiles the windows: no title bar, a little padding, no shadows of tabs.
+macos-titlebar-style = hidden
+window-padding-x = 6
+window-padding-y = 4
+window-padding-balance = true
+window-save-state = never
+confirm-close-surface = false
+quit-after-last-window-closed = true
+mouse-hide-while-typing = true
+cursor-style-blink = false
+
+# Tabs and splits: use tmux, not Ghostty's. Native macOS tabs appear to AeroSpace
+# as separate windows (documented by both projects), and tmux sessions survive
+# closing the window and work the same over SSH.
+
+# ====== Keyboard ======
+# French AZERTY: the LEFT Option key acts as Alt (zsh Alt-., fzf Alt-c, Neovim <M-...>);
+# the RIGHT Option key keeps typing { } [ ] | \ ~, like AltGr on Linux.
+macos-option-as-alt = left
+
+# Ctrl-Option-T anywhere: a terminal drops down from the top of the screen, like
+# Ctrl-Alt-T on Ubuntu. Press it again to hide it; it keeps its shell meanwhile.
+# Needs Ghostty in System Settings > Privacy & Security > Accessibility.
+keybind = global:ctrl+alt+t=toggle_quick_terminal
+quick-terminal-position = top
+quick-terminal-screen = mouse
+quick-terminal-animation-duration = 0.1
+
+# Ghostty 1.4 made Cmd-Up/Down jump between prompts; keep scrolling to top/bottom.
+keybind = cmd+arrow_up=scroll_to_top
+keybind = cmd+arrow_down=scroll_to_bottom
+
+# ====== Clipboard ======
+# A program inside the terminal may write the clipboard (Neovim, tmux yank), but
+# must ask before reading it: a remote shell cannot silently read your passwords.
+clipboard-read = ask
+clipboard-write = allow
+copy-on-select = none
+
+# ====== Shell integration ======
+# Default features (cursor shape, sudo, titles) stay on. The ssh-env and
+# ssh-terminfo features stay OFF: they wrap `ssh`, which the toolbox's
+# forced-command key must never go through. Install Ghostty's terminfo on a
+# server once instead (new-config.md, "Ghostty on your servers").
+shell-integration = detect
+
+# ====== Updates ======
+# Homebrew installs Ghostty with its own updater (Sparkle): check, then ask.
+auto-update = check

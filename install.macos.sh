@@ -7,7 +7,8 @@
 #   Xcode Command Line Tools: git, make, clang (Apple's compilers)
 #   Homebrew (Brewfile):      every CLI tool and app, see ~/dotfiles/Brewfile
 #   Miniforge:                conda + the base Python; your projects get their own envs
-#   curl:                     Rust (rustup), Oh My Zsh (their official installers)
+#   mise:                     Node, Ruby and other runtimes, per project
+#   curl:                     Rust (rustup), Oh My Zsh, Claude Code (official installers)
 #
 # Usage: bash install.macos.sh
 #    or: bash <(curl -fsSL https://raw.githubusercontent.com/Madjakul/dotfiles/main/install.macos.sh)
@@ -75,7 +76,17 @@ eval "$("$BREW" shellenv)"
 step_msg "Updating Homebrew"
 brew update --quiet
 
-step_msg "Installing everything in the Brewfile (first run takes a while)"
+# Homebrew 6 refuses code from third-party taps until you trust it. Trust these
+# three items by name, not their whole taps (they are listed in the Brewfile).
+if brew trust --help &>/dev/null; then
+    for item in nikitabobko/tap/aerospace \
+                macos-fuse-t/homebrew-cask/fuse-t \
+                macos-fuse-t/homebrew-cask/fuse-t-sshfs; do
+        brew trust --cask "$item" >/dev/null 2>&1 || warn_msg "Could not trust $item (brew trust --cask $item)"
+    done
+fi
+
+step_msg "Installing everything in the Brewfile (first run takes a while; asks your password for FUSE-T)"
 brew bundle --file "$DOTFILES/Brewfile" || warn_msg "Some Brewfile entries failed; rerun: brew bundle --file ~/dotfiles/Brewfile"
 
 
@@ -169,6 +180,26 @@ step_msg "Installing tmux plugins"
 
 
 # ══════════════════════════════════════════════════════════════
+# MISE: Node and Ruby (Neovim's Copilot and Mason need Node)
+# ══════════════════════════════════════════════════════════════
+step_msg "Installing the runtimes listed in ~/.config/mise/config.toml"
+mise install || warn_msg "mise install failed; rerun it, then: mise doctor"
+eval "$(mise activate bash --shims)"   # this script sees node from here on
+
+
+# ══════════════════════════════════════════════════════════════
+# CLAUDE CODE: the official installer, which keeps it up to date
+# ══════════════════════════════════════════════════════════════
+if ! command -v claude &>/dev/null && [[ ! -x "$HOME/.local/bin/claude" ]]; then
+    step_msg "Installing Claude Code"
+    curl -fsSL https://claude.ai/install.sh | bash || warn_msg "Claude Code install failed (rerun: curl -fsSL https://claude.ai/install.sh | bash)"
+else
+    success_msg "Claude Code already installed"
+fi
+bash "$DOTFILES/scripts/setup-claude.sh" || warn_msg "scripts/setup-claude.sh failed"
+
+
+# ══════════════════════════════════════════════════════════════
 # NEOVIM: plugins and parsers, headless
 # ══════════════════════════════════════════════════════════════
 step_msg "Installing Neovim plugins (headless)"
@@ -181,21 +212,10 @@ nvim --headless \
 
 
 # ══════════════════════════════════════════════════════════════
-# MACOS SETTINGS (each line is reversible with `defaults delete ...`)
+# MACOS SETTINGS: one commented line each, in scripts/macos-defaults.sh
 # ══════════════════════════════════════════════════════════════
-step_msg "Applying macOS settings"
-defaults write NSGlobalDomain KeyRepeat -int 2                 # fast key repeat (hjkl in Neovim)
-defaults write NSGlobalDomain InitialKeyRepeat -int 15
-defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false   # holding j repeats j instead of showing accents
-defaults write NSGlobalDomain AppleShowAllExtensions -bool true
-defaults write com.apple.finder AppleShowAllFiles -bool true   # dotfiles visible (Cmd-Shift-. toggles)
-defaults write com.apple.finder ShowPathbar -bool true
-defaults write com.apple.finder FXPreferredViewStyle -string "Nlsv"  # list view
-defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true  # no .DS_Store on SSHFS/SMB mounts
-defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true
-mkdir -p "$HOME/Pictures/Screenshots"
-defaults write com.apple.screencapture location -string "$HOME/Pictures/Screenshots"
-killall Finder SystemUIServer 2>/dev/null || true
+step_msg "Applying macOS settings (asks your password once: firewall, Touch ID for sudo)"
+bash "$DOTFILES/scripts/macos-defaults.sh" || warn_msg "scripts/macos-defaults.sh failed; run it again"
 
 
 # ══════════════════════════════════════════════════════════════
@@ -205,9 +225,10 @@ echo
 success_msg "Installation complete!"
 echo
 echo "Next steps (new-config.md explains each one):"
-echo "  1. Quit Terminal, open Kitty (Spotlight: Cmd-Space, type kitty)"
-echo "  2. Put your secrets in ~/.local/bin/private_aliases (ANTHROPIC_API_KEY, OBSIDIAN_VAULT, ...)"
-echo "  3. Restore your SSH keys into ~/.ssh, then: bash ~/dotfiles/scripts/setup-homelab.sh"
+echo "  1. Log out and back in (Spaces setting), then open AeroSpace and Ghostty once each,"
+echo "     and allow both in System Settings > Privacy & Security > Accessibility"
+echo "  2. Open Firefox once, quit it, then: bash ~/dotfiles/scripts/setup-firefox.sh"
+echo "  3. Your keys: bash ~/dotfiles/scripts/setup-homelab.sh  (new-config.md, section 6)"
 echo "  4. Open Tailscale from Applications and sign in"
 echo "  5. Check everything: bash ~/dotfiles/scripts/dry-run.sh"
 echo

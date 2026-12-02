@@ -16,13 +16,15 @@
 # Configuration: set these env vars or edit the defaults below.
 # REMOTE_SERVER   — e.g. user@cleps.inria.fr
 # REMOTE_PATH     — e.g. /home/user/scratch/ProjectName
-# LOCAL_MOUNT     — e.g. ~/Documents/ProjectName
+# LOCAL_MOUNT     — e.g. ~/Documents/ProjectName (Linux), ~/mnt/ProjectName (macOS)
 
 # ── Defaults (override with env vars or per-project copies) ──
 session_name="${PROJECT:-$(basename "$0" .sh)}"
 REMOTE_SERVER="${REMOTE_SERVER:-}"
 REMOTE_PATH="${REMOTE_PATH:-}"
-LOCAL_MOUNT="${LOCAL_MOUNT:-$HOME/Documents/$session_name}"
+# macOS: mount under ~/mnt, out of iCloud's and Spotlight's way (new-config.md)
+if [ "$(uname)" = Darwin ]; then _mnt_root="$HOME/mnt"; else _mnt_root="$HOME/Documents"; fi
+LOCAL_MOUNT="${LOCAL_MOUNT:-$_mnt_root/$session_name}"
 
 # ── SSHFS Mount ──
 if [[ -n "$REMOTE_SERVER" && -n "$REMOTE_PATH" ]]; then

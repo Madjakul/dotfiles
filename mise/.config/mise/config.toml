@@ -1,0 +1,34 @@
+# mise/.config/mise/config.toml: language runtimes, the way conda does Python.
+# https://mise.jdx.dev
+#
+# The idea in one line: every project says which versions it needs in a small
+# file at its root, and the shell switches to those versions when you `cd` in.
+# Nothing is installed "system-wide", so two projects never fight over a version.
+#
+#   cd my-site && mise use node@22      writes mise.toml in the project: Node 22 there
+#   mise use -g node@lts                changes THIS file: the default everywhere else
+#   mise ls                             what is installed, and what is active here
+#   mise up                             upgrade within the requested versions
+#   mise doctor                         when something looks wrong
+#
+# Who manages what (one tool per language, none of them needs sudo):
+#   Python   conda (Miniforge)           one env per project: cenv / cact
+#   Rust     rustup                      a project pins with rust-toolchain.toml
+#   Node, Ruby, Go, Java, ...   mise     a project pins with mise.toml
+#
+# This file is a link into the dotfiles repository: `mise use -g` edits it, and
+# `git diff` shows the change.
+
+[tools]
+node = "lts"        # Copilot and Mason (pyright, prettier) in Neovim need it
+ruby = "latest"     # precompiled on Apple Silicon: no compiler, no wait
+# go = "latest"     # uncomment when a project needs them, or use `mise use go@1.24`
+# java = "temurin-21"
+
+[settings]
+# Also obey the files other tools use, so a cloned project "just works":
+# .nvmrc / .node-version for Node, .ruby-version for Ruby.
+idiomatic_version_file_enable_tools = ["node", "ruby"]
+
+# Python stays with conda: never let mise put a Python first in PATH.
+disable_tools = ["python"]

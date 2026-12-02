@@ -23,14 +23,17 @@ DOTFILES_REAL=$(pwd -P)
 if [[ $# -gt 0 ]]; then
     pkgs=("$@")
 else
-    pkgs=(kitty ohmyposh nvim ruff tmux zsh)
+    pkgs=(kitty mise ohmyposh nvim ruff tmux zsh)
     [[ "$(uname)" == "Linux" && -d rofi ]] && pkgs+=(rofi)
+    [[ "$(uname)" == "Darwin" ]] && pkgs+=(ghostty aerospace)
 fi
 
 # Directories that must stay real folders. If ~/.config did not exist, stow would
 # turn it into a link into the repository, and every app writing its settings
 # there would write into your git checkout. ~/.config/zsh is shared with files
 # that are not in the repository (private ones), so it must stay real too.
+# ~/.config/mise holds only config.toml, so it may become a link: `mise use -g`
+# then edits the repository's file, which is the point.
 if [[ $dry -eq 0 ]]; then
     mkdir -p "$HOME/.config" "$HOME/.config/zsh" "$HOME/.local/bin"
 fi

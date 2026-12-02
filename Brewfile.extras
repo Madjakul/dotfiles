@@ -1,28 +1,35 @@
-# Brewfile.extras: optional apps that make macOS pleasant for research and development.
-# Nothing here is required by the dotfiles. Delete the lines you do not want, then:
+# Brewfile.extras: optional apps. Nothing here is required by the dotfiles.
+# Delete the lines you do not want, then:
 #
 #   brew bundle --file ~/dotfiles/Brewfile.extras
 #
-# new-config.md ("Nice-to-have apps") explains what each one is for.
+# new-config.md ("Optional apps") explains what each one is for.
 
-# ====== Windows, launcher, menu bar ======
-cask "raycast"          # Spotlight replacement: launcher, clipboard history, window snapping, snippets
-# AeroSpace (i3-like tiling) lives in its author's tap, which Homebrew 6 makes you trust:
-#   brew trust --cask nikitabobko/tap/aerospace && brew install --cask nikitabobko/tap/aerospace
-# Start with Raycast's window snapping; move to AeroSpace if you want full tiling.
+# ====== Menu bar ======
 cask "stats"            # CPU/RAM/network in the menu bar
 cask "jordanbaird-ice"  # tidy the menu bar when it overflows behind the notch
+
+# ====== Launcher ======
+# Spotlight (Cmd-Space) already launches apps, runs actions and keeps a clipboard
+# history (Cmd-Space then Cmd-4). Raycast adds snippets, extensions, a calculator
+# with units. Try a week without it first.
+# cask "raycast"
 
 # ====== Documents and writing ======
 cask "skim"             # PDF viewer that reloads on recompile and supports SyncTeX (LaTeX)
 # cask "mactex-no-gui"  # full local TeX Live (~6 GB); Overleaf on the Tiny may be enough
 
+# ====== AI ======
+# cask "claude"         # the Claude desktop app (chat, Projects); Claude Code is installed separately
+# brew "opencode"       # a terminal coding agent for other providers (Mistral, OpenAI, local models)
+
 # ====== Development ======
 cask "orbstack"         # Docker and Linux VMs, lighter than Docker Desktop
-cask "visual-studio-code"
+# cask "visual-studio-code"
+# cask "kitty"          # the Ubuntu terminal, if you want the very same one here
 
 # ====== Everyday ======
 cask "the-unarchiver"
 cask "iina"             # video player
 cask "appcleaner"       # removes an app together with its leftover files
-cask "proton-pass"      # password manager (keep your three homelab SSH keys here)
+# cask "ungoogled-chromium"  # alternative to Helium; does not update itself (brew upgrade)

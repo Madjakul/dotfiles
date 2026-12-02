@@ -62,7 +62,13 @@ check_cmd curl
 check_cmd stow
 check_cmd nvim
 check_cmd tmux
-check_cmd kitty
+if [[ "$(uname)" == "Darwin" ]]; then
+    if [[ -d /Applications/Ghostty.app ]]; then pass "Ghostty installed"; else fail "Ghostty missing (brew install --cask ghostty)"; fi
+    check_cmd aerospace
+    check_cmd mise
+else
+    check_cmd kitty
+fi
 check_cmd fzf
 check_cmd rg       # ripgrep
 check_cmd lazygit
@@ -77,6 +83,15 @@ check_cmd python3
 check_cmd node
 check_cmd cargo
 check_cmd conda
+if command -v mise &>/dev/null; then
+    NODE_PATH_NOW="$(command -v node 2>/dev/null || true)"
+    case "$NODE_PATH_NOW" in
+        *mise*) pass "node comes from mise: $NODE_PATH_NOW" ;;
+        "")     warn "node not found: mise install" ;;
+        *)      warn "node comes from $NODE_PATH_NOW, not mise (brew uninstall node?)" ;;
+    esac
+    command -v ruby &>/dev/null && pass "ruby: $(ruby --version 2>/dev/null | cut -d' ' -f1-2)"
+fi
 
 if command -v conda &>/dev/null; then
     CONDA_VER=$(conda --version 2>&1)
@@ -132,7 +147,13 @@ echo
 # ====== 5. Stow symlinks ======
 echo "=== Stow Symlinks ==="
 check_symlink "$HOME/.config/nvim" "Neovim config"
-check_symlink "$HOME/.config/kitty" "Kitty config"
+if [[ "$(uname)" == "Darwin" ]]; then
+    check_symlink "$HOME/.config/ghostty" "Ghostty config"
+    check_symlink "$HOME/.config/aerospace" "AeroSpace config"
+    check_symlink "$HOME/.config/mise" "mise config"
+else
+    check_symlink "$HOME/.config/kitty" "Kitty config"
+fi
 check_symlink "$HOME/.config/ohmyposh" "Oh My Posh config"
 check_symlink "$HOME/.tmux.conf" "Tmux config"
 check_symlink "$HOME/.zshrc" "ZSH config"
@@ -238,7 +259,22 @@ else
 fi
 echo
 
-# ====== 11. Homelab (optional) ======
+# ====== 11. macOS: Claude Code, Touch ID, Firefox ======
+if [[ "$(uname)" == "Darwin" ]]; then
+    echo "=== macOS extras ==="
+    check_cmd claude
+    check_file "$HOME/.claude/settings.json" "Claude Code settings (scripts/setup-claude.sh)"
+    check_file /etc/pam.d/sudo_local "Touch ID for sudo (scripts/macos-defaults.sh)"
+    FF_USERJS=$(ls "$HOME/Library/Application Support/Firefox/Profiles"/*/user.js 2>/dev/null | head -n 1 || true)
+    if [[ -n "$FF_USERJS" ]] && head -n 1 "$FF_USERJS" | grep -q setup-firefox; then
+        pass "Firefox user.js installed"
+    else
+        warn "Firefox user.js not installed (open Firefox once, then scripts/setup-firefox.sh)"
+    fi
+    echo
+fi
+
+# ====== 12. Homelab (optional) ======
 if [[ -f "$HOME/.config/homelab/env" ]]; then
     echo "=== Homelab ==="
     check_file "$HOME/.ssh/config.d/homelab" "Homelab SSH hosts"
