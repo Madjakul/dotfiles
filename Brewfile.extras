@@ -32,4 +32,5 @@ cask "orbstack"         # Docker and Linux VMs, lighter than Docker Desktop
 cask "the-unarchiver"
 cask "iina"             # video player
 cask "appcleaner"       # removes an app together with its leftover files
-# cask "ungoogled-chromium"  # alternative to Helium; does not update itself (brew upgrade)
+# cask "ungoogled-chromium"  # alternative to Helium: its Mac build trails the main project
+                             # by weeks and does not update itself (brew upgrade)

@@ -96,6 +96,8 @@ It takes 30 to 50 minutes and asks for attention four times: the Xcode tools dia
 
 If a step fails (a network hiccup during `brew bundle`, say), run the same command again: every step skips what is already done.
 
+**If `~/dotfiles` already exists** (you cloned it to apply a patch before pushing it), run the local copy instead: `bash ~/dotfiles/install.macos.sh`. The installer then uses that folder exactly as it is, whereas the `curl` line above always fetches the installer from GitHub.
+
 ### 3. First launch: permissions, then log out
 
 1. **Log out and back in** (Apple menu › Log Out). The Spaces setting only applies after it.
@@ -249,7 +251,9 @@ Finally, the guide's proof that the servers cannot reach your laptop (S1): run `
 | --- | --- | --- |
 | **Safari** (built in) | Home: mail, calendar, bank, government, anything tied to your accounts | Passkeys, Apple Pay, the Keychain; the most battery-friendly; never your research tabs |
 | **Firefox**, hardened | Write: research, papers, Overleaf, the homelab pages. **Your default browser** | The strongest privacy you can configure without breakage, and the fullest uBlock Origin |
-| **Helium** | Music (YouTube) and the fallback for sites that only work in Chrome | Chromium with Google's services removed (built on ungoogled-chromium), uBlock Origin built in, and it updates itself. ungoogled-chromium itself does not, so Helium is the easier choice |
+| **Helium** | Music (YouTube) and the fallback for sites that only work in Chrome | Chromium with Google's services removed (built on ungoogled-chromium's patches), uBlock Origin built in, and it updates itself. See the note below on ungoogled-chromium |
+
+**Why Helium rather than ungoogled-chromium.** ungoogled-chromium is well maintained: its main project followed every Chromium release in 2026 (40 updates since June; Chromium 158.0.8127.107 on 1 December). Its **Mac build** is a separate project with fewer hands, and it trails: on 3 December it still shipped Chromium 157, while the main project had moved to 158 on 12 November. A browser one version behind misses that version's security fixes, and the Mac build never updates itself either (`brew upgrade` does it, once the cask catches up). Helium 0.22.6, released on 2 December, already runs Chromium 158.0.8127.107 and installs its own updates. The cost: Helium is younger (still 0.x) and made by one small company. If it ever stalls, the commented ungoogled-chromium line in `Brewfile.extras` is the fallback.
 
 Make Firefox the default: System Settings › Desktop & Dock › *Default web browser*. Links from the terminal, Obsidian, Zotero and Mail then open in the research browser; Safari stays for your accounts.
 
