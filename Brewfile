@@ -43,7 +43,7 @@ brew "openconnect"    # the institute VPN alias in private_aliases
 
 # ====== Terminal, windows, fonts ======
 cask "ghostty"        # the Mac terminal (kitty stays on Ubuntu)
-cask "nikitabobko/tap/aerospace"   # tiling + workspaces (third-party tap, trusted by name)
+cask "amethyst"         # automatic tiling on macOS desktops (updates itself)
 cask "font-roboto-mono-nerd-font"
 cask "font-symbols-only-nerd-font" # icon fallback for kitty and other apps
 

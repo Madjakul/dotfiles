@@ -25,7 +25,7 @@ if [[ $# -gt 0 ]]; then
 else
     pkgs=(kitty mise ohmyposh nvim ruff tmux zsh)
     [[ "$(uname)" == "Linux" && -d rofi ]] && pkgs+=(rofi)
-    [[ "$(uname)" == "Darwin" ]] && pkgs+=(ghostty aerospace)
+    [[ "$(uname)" == "Darwin" ]] && pkgs+=(ghostty amethyst)
 fi
 
 # Directories that must stay real folders. If ~/.config did not exist, stow would

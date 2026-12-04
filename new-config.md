@@ -1,6 +1,6 @@
 # Setting up a new machine
 
-This is the one page to follow when a laptop is new. It is written first for the MacBook (macOS 27 Golden Gate, French AZERTY keyboard), then for Ubuntu. It goes from an empty machine to the point where you press a key, a terminal drops down, `ssh tiny` answers, and every app is waiting in its own workspace. The last part is a primer on macOS for someone arriving from Linux, with every shortcut on one page.
+This is the one page to follow when a laptop is new. It is written first for the MacBook (macOS 27 Golden Gate, French AZERTY keyboard), then for Ubuntu. It goes from an empty machine to the point where you press a key, a terminal drops down, `ssh tiny` answers, and every app is waiting on its own desktop. The last part is a primer on macOS for someone arriving from Linux, with every shortcut on one page.
 
 **This file is public.** Wherever you read `<domain>`, use your own domain; your addresses and username live in `~/.config/homelab/env` and in section 2 ("Your values") of the homelab guide. Nothing private is ever written in this repository.
 
@@ -40,8 +40,8 @@ Open System Settings (<kbd>Cmd</kbd>+<kbd>Space</kbd>, type `settings`, <kbd>Ret
 | General › Software Update › Automatic updates (the **i**) | Everything on, including *Security Responses and system files* | Fixes arrive without you |
 | Privacy & Security › FileVault | **On** | The disk is encrypted: a stolen laptop gives nothing, your keys included |
 | General › Sharing › Local hostname | `fk-macbook` | It appears in Tailscale and in AdGuard's client list |
-| *Your name* › iCloud › Drive › *Desktop & Documents Folders* | **Off** | Otherwise `~/Documents` is uploaded continuously and fights with git, conda and the vault |
-| *Your name* › iCloud › Private Relay | **Off** | It answers DNS for your apps itself, around Tailscale and AdGuard, so `latex.<domain>` stops resolving. Tailscale and the AdGuards already keep your DNS private |
+| *Your name* › iCloud › Drive › *Desktop & Documents Folders* | **Off** (with Drive off, as on the free 5 GB plan, the option is hidden and already off) | Otherwise `~/Documents` is uploaded continuously and fights with git, conda and the vault |
+| *Your name* › iCloud › Private Relay | **Off** (only iCloud+ has it: on the free plan it appears as an advert under *Get More with iCloud+*, and nothing runs) | It answers DNS for your apps itself, around Tailscale and AdGuard, so `latex.<domain>` stops resolving. Tailscale and the AdGuards already keep your DNS private |
 | Privacy & Security › Analytics & Improvements | All off | Nothing leaves the Mac to "improve" anything |
 | Privacy & Security › Apple Advertising | Personalized Ads off | |
 | Spotlight › *Help Apple Improve Search* | Off | |
@@ -68,7 +68,7 @@ So swapping Caps Lock and Control touches the terminal keys only. <kbd>Cmd</kbd>
 
 Everywhere in this page, **<kbd>Ctrl</kbd> means the key labelled Caps Lock.**
 
-**In the same window,** under **Mission Control**, untick *Move left a space* and *Move right a space*. AeroSpace replaces Spaces (section 5), and these two otherwise steal <kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd>, which jump by word in zsh, like on Ubuntu.
+**In the same window,** under **Mission Control**, change *Move left a space* to <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>←</kbd> and *Move right a space* to <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>→</kbd> (double-click the shortcut, press the new keys). That is your Ubuntu habit for switching desktops, and it frees <kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd>, which jump by word in zsh. Section 5 adds the shortcuts for desktops 1 to 5 once they exist.
 
 **Input source.** Keep *French*: it matches what is printed on the keys. If your fingers know the Linux AZERTY placement of `{ } [ ] | \ ~` (with AltGr), add *French – PC* (Keyboard › Text Input › Edit… › **+**): the right <kbd>Option</kbd> key then behaves as AltGr, at the cost of a few symbols no longer matching the keycaps. Switch between the two from the input menu in the menu bar, or set Keyboard › *Press 🌐 key to* › *Change Input Source*.
 
@@ -84,8 +84,8 @@ It takes 30 to 50 minutes and asks for attention four times: the Xcode tools dia
 
 1. **Xcode Command Line Tools.** A dialog asks to install them: click *Install*. Apple's compilers plus `git` and `make`.
 2. **Your dotfiles** are cloned to `~/dotfiles`.
-3. **Homebrew,** then three explicit trusts: Homebrew 6 refuses code from third-party taps until you trust it, and the script trusts exactly three items by name (AeroSpace and FUSE-T's two packages), not their whole taps.
-4. **`brew bundle`** installs everything in `~/dotfiles/Brewfile`: Ghostty, AeroSpace, Firefox, Helium, Zotero, Obsidian, Spotify, Cryptomator, Proton Pass, Tailscale, the fonts, and the command-line tools. Each line has a comment.
+3. **Homebrew,** then three explicit trusts: Homebrew 6 refuses code from third-party taps until you trust it, and the script trusts exactly two items by name (FUSE-T's two packages), not their whole taps.
+4. **`brew bundle`** installs everything in `~/dotfiles/Brewfile`: Ghostty, Amethyst, Firefox, Helium, Zotero, Obsidian, Spotify, Cryptomator, Proton Pass, Tailscale, the fonts, and the command-line tools. Each line has a comment.
 5. **Miniforge** (conda) into `~/miniforge3`: your Python (section 10).
 6. **Rust and Oh My Zsh** through their official installers.
 7. **Links.** `scripts/stow-all.sh` links every configuration. Anything already in the way is moved to `~/.dotfiles-backup/<date>/`, never deleted.
@@ -101,18 +101,18 @@ If a step fails (a network hiccup during `brew bundle`, say), run the same comma
 ### 3. First launch: permissions, then log out
 
 1. **Log out and back in** (Apple menu › Log Out). The Spaces setting only applies after it.
-2. Open **AeroSpace** (<kbd>Cmd</kbd>+<kbd>Space</kbd>, `aerospace`). macOS asks for Accessibility access: System Settings › Privacy & Security › **Accessibility**, turn AeroSpace on. If macOS says the app "cannot be opened", go to Privacy & Security and click *Open Anyway* just below the message.
+2. Open **Amethyst** (<kbd>Cmd</kbd>+<kbd>Space</kbd>, `amethyst`). macOS asks for Accessibility access: System Settings › Privacy & Security › **Accessibility**, turn Amethyst on. If macOS says the app "cannot be opened", go to Privacy & Security and click *Open Anyway* just below the message.
 3. Open **Ghostty** the same way, and give it Accessibility too: that is what lets its drop-down terminal answer <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> from any app.
-4. Quit AeroSpace from its menu-bar icon and open it again, so it starts with its permission.
+4. Quit Amethyst from its menu-bar icon and open it again, so it starts with its permission.
 
-*You should see:* a number in the menu bar (AeroSpace's current workspace), and your apps opening into their workspaces (section 5).
+*You should see:* Amethyst's icon in the menu bar, and two open windows sharing the screen side by side with a gap (section 5).
 
 ### 4. The terminal: Ghostty
 
-**Why Ghostty here, and kitty still on Ubuntu.** Both are fast GPU terminals that speak the same modern protocols (kitty's keyboard and image protocols included), so Neovim, tmux and image previews behave the same. On a Mac, Ghostty is a native app: real macOS windows that AeroSpace can tile, Secure Keyboard Entry, system fullscreen, and a built-in drop-down terminal. It also carries the Nerd Font icons itself, so the blank-box problem kitty needed `symbol_map` for cannot happen. Its configuration is `ghostty/.config/ghostty/config.ghostty`, commented line by line, with the same Gruvbox Material palette as kitty and Neovim.
+**Why Ghostty here, and kitty still on Ubuntu.** Both are fast GPU terminals that speak the same modern protocols (kitty's keyboard and image protocols included), so Neovim, tmux and image previews behave the same. On a Mac, Ghostty is a native app: real macOS windows that Amethyst can tile, Secure Keyboard Entry, system fullscreen, and a built-in drop-down terminal. It also carries the Nerd Font icons itself, so the blank-box problem kitty needed `symbol_map` for cannot happen. Its configuration is `ghostty/.config/ghostty/config.ghostty`, commented line by line, with the same Gruvbox Material palette as kitty and Neovim.
 
 - **The drop-down terminal:** <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> anywhere, like <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> on Ubuntu. Press it again to hide it; its shell keeps running.
-- **Tabs and splits: tmux,** not Ghostty's. Ghostty's tabs are native macOS tabs, which AeroSpace sees as separate windows; tmux sessions also survive closing the window and work the same over SSH.
+- **Tabs and splits: tmux,** not Ghostty's. Ghostty's tabs are native macOS tabs, which tiling managers handle badly; tmux sessions also survive closing the window and work the same over SSH.
 - **AZERTY:** the **left** <kbd>Option</kbd> is Alt inside the terminal (zsh <kbd>Alt</kbd>+<kbd>.</kbd>, fzf <kbd>Alt</kbd>+<kbd>c</kbd>); the **right** <kbd>Option</kbd> still types `{ } [ ] | ~`.
 - **Reload the config:** <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>,</kbd>.
 
@@ -136,51 +136,66 @@ infocmp xterm-ghostty | sed -n 2p
 
 Ghostty's own SSH integration (which would do this automatically) stays **off** on purpose: it wraps the `ssh` command, and the toolbox's key must never go through a wrapper. The toolbox shortcuts call `command ssh` for the same reason.
 
-### 5. Workspaces: AeroSpace
+### 5. Windows and desktops: Amethyst
 
-**What it is.** AeroSpace is an i3-style tiling window manager for macOS. Each workspace is a set of windows; switching shows one set and parks the others out of sight. New windows share the screen automatically: two windows sit side by side, three share it in thirds. Its whole behaviour is one text file in this repository, `aerospace/.config/aerospace/aerospace.toml`, so it follows you to the next Mac. It replaces Mission Control's desktops (Spaces) for the windows it manages; it does not need SIP disabled.
+**What it is.** Amethyst arranges the windows of each screen by itself, on macOS's own desktops (Spaces). In its *Tall* layout, one window fills the screen; two sit side by side; from three on, the first stays on the left and the others stack on the right, with a 10-point gap between them. Its *Fullscreen* layout shows every window full size, one in front. Each screen, and each desktop, keeps its own layout. Its whole behaviour is one commented file in this repository, `amethyst/.config/amethyst/amethyst.yml`, and Amethyst updates itself.
 
-**Your five workspaces.** Each app always lands in its workspace, whether it opens at login, from Spotlight or from the Dock:
+**Your five desktops,** all on the MacBook's screen:
 
-| Key | Workspace | What lives there | Screen when docked |
-| --- | --- | --- | --- |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>1</kbd> | 1 Home | Mail, Calendar, Safari, Reminders, Messages, the Proton Mail web app | the laptop |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>2</kbd> | 2 Music | Spotify, Helium (YouTube) | the laptop |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>3</kbd> | 3 Write | Obsidian, Zotero, Firefox, Skim | the external screen |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>4</kbd> | 4 Code | Ghostty (tmux inside) | the external screen |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>5</kbd> | 5 Spare | whatever you send there | |
+| Keys | Desktop | What lives there |
+| --- | --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>&amp; 1</kbd> | 1 Home | Mail, Calendar, Reminders, Messages, the Proton Mail web app |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>é 2</kbd> | 2 Music | Spotify, Helium (YouTube) |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>" 3</kbd> | 3 Write | Obsidian, Zotero, Firefox, Skim |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>' 4</kbd> | 4 Code | Ghostty (tmux inside) |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>( 5</kbd> | 5 Accounts | Safari, signed in everywhere |
 
-The digits are the keys of the top row as printed (<kbd>&amp; 1</kbd>, <kbd>é 2</kbd>…): AeroSpace binds physical keys, so you do not press <kbd>Shift</kbd>.
+The digits are the keys of the top row, pressed without <kbd>Shift</kbd>.
 
-**At login,** AeroSpace starts by itself and opens Mail, Calendar, Safari, Spotify, Obsidian, Zotero, Firefox and Ghostty in the background; each window goes to its workspace, and the browsers restore their tabs. Remove an app from the list `after-startup-command` in `aerospace.toml` to stop opening it.
+#### Set the desktops up once (about ten minutes)
 
-**Moving windows,** your Ubuntu habits mapped to keys you can remember:
+1. **Create them.** Open Mission Control (<kbd>F3</kbd>, or three fingers up on the trackpad), move the pointer to the top of the screen, and click **+** until the bar shows *Desktop 1* to *Desktop 5*. Click *Desktop 1* to leave.
+2. **Their shortcuts.** System Settings › Keyboard › Keyboard Shortcuts… › **Mission Control**, open the *Mission Control* line's arrow: *Switch to Desktop 1* to *5* now exist. Tick each and set it to <kbd>Ctrl</kbd>+<kbd>Option</kbd> + the top-row key 1 to 5 (double-click, press the keys). Amethyst uses these same shortcuts to send windows, so they must be on.
+3. **Give each app its desktop.** Go to the desktop (<kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>&amp; 1</kbd>…), open the app, then right-click its icon in the Dock (move the pointer to the bottom edge: the Dock is hidden) › **Options** › *Keep in Dock*, then again › Options › **Assign To: This Desktop**. Do it for every app of the table. From then on the app opens on its desktop, whatever desktop you are on.
+4. **Open them at login.** System Settings › General › **Login Items & Extensions** › *Open at Login* › **+**: Amethyst, Mail, Calendar, Safari, Spotify, Obsidian, Zotero, Firefox and Ghostty. When you log out or restart, keep *Reopen windows when logging back in* ticked: browsers come back with their tabs and accounts.
+
+*You should see,* after a log out and back in: each app on its desktop, Mail and Calendar side by side on desktop 1, Safari alone and full size on desktop 5.
+
+#### The keys
+
+<kbd>Ctrl</kbd>+<kbd>Option</kbd> acts on windows, adding <kbd>Shift</kbd> sends the window somewhere, and <kbd>Ctrl</kbd>+<kbd>Shift</kbd> with an arrow is your Ubuntu "move" habit. The same table heads `amethyst.yml`.
 
 | Keys | Does |
 | --- | --- |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | previous / next workspace |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | move the window to the left / right half; at the edge of the screen it crosses to the other screen |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd> | whole screen, and back |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> | side by side ⇄ one above the other |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>5</kbd> | send the window to that workspace and follow it |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | send it to the previous / next workspace |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>H</kbd>/<kbd>J</kbd>/<kbd>K</kbd>/<kbd>L</kbd> | focus the window left / below / above / right |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Tab</kbd> | back to the previous workspace |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | previous / next desktop |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>1</kbd>…<kbd>5</kbd> | that desktop |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | send the window to the previous / next desktop, and follow it |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>5</kbd> | send it to that desktop, and follow it |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | move the window one place back / forward in the layout |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd> | this window becomes the big one, on the left |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> | this screen: Tall ⇄ Fullscreen |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>J</kbd>/<kbd>K</kbd> | focus the previous / next window; <kbd>M</kbd> the big one |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>H</kbd>/<kbd>L</kbd> | narrower / wider big window |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>,</kbd> / <kbd>;</kbd> | one more / one fewer window on the big side |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>P</kbd>/<kbd>N</kbd> | focus the other screen |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>/<kbd>L</kbd> | send the window to the other screen |
 | <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>F</kbd> | this window floats (free size, on top) / tiles again |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>R</kbd> | resize mode: arrows resize, <kbd>B</kbd> equal sizes, <kbd>Esc</kbd> leaves |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Return</kbd> | go to the terminal (workspace 4) |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>S</kbd> then <kbd>Esc</kbd> | reload the configuration; <kbd>R</kbd> instead resets the workspace's layout |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>I</kbd> | show the layout's name; <kbd>Z</kbd> re-tiles now |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | restart Amethyst (after editing its file); <kbd>T</kbd> turns tiling off / on |
 
-**Why <kbd>Ctrl</kbd>+<kbd>Option</kbd> and not <kbd>Option</kbd> alone,** as most AeroSpace configurations use: on your AZERTY Mac, <kbd>Option</kbd> with a digit or a letter types a character (`{` is <kbd>Option</kbd>+<kbd>(</kbd>, which sits on the 5 key). <kbd>Ctrl</kbd>+<kbd>Option</kbd> types nothing, so no shortcut ever steals a character. Letters used here (H J K L F R S T) sit in the same place on AZERTY and QWERTY; A, Q, Z, W and M do not, so the file avoids them.
+With the mouse: drop a window on another to swap them, and drag the edge between two windows to resize.
 
-**Two screens.** Plug the screen in and arrange it in System Settings › Displays (drag the rectangles to match your desk; AeroSpace relies on that layout). Workspaces 1–2 stay on the laptop, 3–4 move to the external screen; with the laptop alone, everything lives on its screen. If you make the external screen the *main* display (menu bar on it), edit the `[workspace-to-monitor-force-assignment]` block as its comment explains.
+**Why every key contains <kbd>Ctrl</kbd>.** On your AZERTY Mac, <kbd>Option</kbd>, alone or with <kbd>Shift</kbd>, types a character with almost every key (`{` is <kbd>Option</kbd>+<kbd>(</kbd>), and Amethyst's default modifier is <kbd>Option</kbd>+<kbd>Shift</kbd>: it would swallow those characters. A combination containing <kbd>Ctrl</kbd> types nothing. Amethyst reads key names through your keyboard layout, so letters are the ones printed on your keys, and desktops 1 to 5 are written `&`, `é`, `"`, `'`, `(` in the file. <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> stays Ghostty's drop-down terminal.
+
+**Two screens.** Arrange them in System Settings › Displays (drag the rectangles to match your desk). Each screen has its own desktops ("Displays have separate Spaces", which `macos-defaults.sh` turns on) and its own layout: press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> on the MacBook's screen to keep one big window there while the external screen stays in Tall. Amethyst remembers each choice. Your five desktops stay on the MacBook's screen; open Mission Control on the external screen to add desktops there.
 
 **When something looks wrong.**
 
-- A window you cannot find: `aerospace list-windows --all` lists every window and its workspace. Quitting AeroSpace from the menu bar brings every window back on screen.
-- Don't use the green button's fullscreen (macOS native fullscreen): it creates a Space AeroSpace cannot manage. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd> is the fullscreen to use.
-- Check the configuration without applying it: `aerospace reload-config --dry-run`.
-- AeroSpace is a public beta (0.21 in December 2026, its last release predates macOS 27). If it misbehaves after a macOS update, quit it: macOS's own tiling still works with <kbd>Fn</kbd>+<kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd> (halves) and <kbd>Fn</kbd>+<kbd>Ctrl</kbd>+<kbd>F</kbd> (fill).
+- A window does not tile: it floats. Small windows and dialogs float by design, so do the apps in the file's `floating:` list (System Settings, Calculator, Archive Utility, Proton Pass, Cryptomator). <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>F</kbd> tiles it.
+- A change to `amethyst.yml` does not show after <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>: quit Amethyst, run `defaults delete com.amethyst.Amethyst`, open it again. Its settings window would otherwise keep older values.
+- Prefer <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> to the green button's fullscreen: the green button gives the app a desktop of its own, outside your five.
+- The slide between desktops: System Settings › Accessibility › Display › **Reduce motion** turns it into a short fade.
+- If tiling ever misbehaves (after a macOS update, say), <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> turns it off; macOS's own tiling still works with <kbd>Fn</kbd>+<kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd> (halves) and <kbd>Fn</kbd>+<kbd>Ctrl</kbd>+<kbd>F</kbd> (fill).
 - To move a floating window with the mouse, hold <kbd>Ctrl</kbd>+<kbd>Cmd</kbd> and drag from anywhere inside it.
 
 ### 6. Your keys and the homelab
@@ -249,7 +264,7 @@ Finally, the guide's proof that the servers cannot reach your laptop (S1): run `
 
 | Browser | Role | Why this one |
 | --- | --- | --- |
-| **Safari** (built in) | Home: mail, calendar, bank, government, anything tied to your accounts | Passkeys, Apple Pay, the Keychain; the most battery-friendly; never your research tabs |
+| **Safari** (built in) | Accounts (desktop 5): bank, government, anything tied to your accounts | Passkeys, Apple Pay, the Keychain; the most battery-friendly; never your research tabs |
 | **Firefox**, hardened | Write: research, papers, Overleaf, the homelab pages. **Your default browser** | The strongest privacy you can configure without breakage, and the fullest uBlock Origin |
 | **Helium** | Music (YouTube) and the fallback for sites that only work in Chrome | Chromium with Google's services removed (built on ungoogled-chromium's patches), uBlock Origin built in, and it updates itself. See the note below on ungoogled-chromium |
 
@@ -291,12 +306,12 @@ Settings (<kbd>Cmd</kbd>+<kbd>,</kbd>):
 
 #### Helium
 
-Its first-run screen offers privacy defaults: keep them. Then Settings › Downloads › *Ask where to save each file before downloading*, and Settings › On startup › *Continue where you left off*. Sign in to YouTube there; AeroSpace sends Helium to the Music workspace.
+Its first-run screen offers privacy defaults: keep them. Then Settings › Downloads › *Ask where to save each file before downloading*, and Settings › On startup › *Continue where you left off*. Sign in to YouTube there; Helium opens on the Music desktop once assigned (section 5).
 
-### 8. Mail and calendar (workspace 1)
+### 8. Mail and calendar (desktop 1)
 
 - **Google account (Gmail and the calendar):** System Settings › Internet Accounts › Add Account › Google. Tick Mail and Calendars. Apple Mail and Apple Calendar then show them natively, with notifications and search. When the Inria address forwards to Gmail, remove the Inria account from Mail.
-- **Proton Mail:** in Safari, open `mail.proton.me`, sign in, then File › **Add to Dock**, name it *Proton Mail*. It becomes an app of its own (its own window, Dock icon and Spotlight entry) that stays signed in, and AeroSpace sends it to Home.
+- **Proton Mail:** in Safari, open `mail.proton.me`, sign in, then File › **Add to Dock**, name it *Proton Mail*. It becomes an app of its own (its own window, Dock icon and Spotlight entry) that stays signed in; assign it to desktop 1 like the others (section 5).
 - **Mail settings worth a minute:** Settings › Privacy › *Protect Mail Activity* on (it hides your IP address from tracking pixels).
 
 **About moving the calendar.** Keeping Google Calendar viewed in Apple Calendar is the low-friction choice, and it pairs well with a Gmail address. If the point is privacy, Proton Calendar is the alternative you already pay for, with one cost: Apple Calendar can only *subscribe* to it read-only, so you would edit events in Proton's web app (add it to the Dock like Proton Mail). Decide once the Inria forwarding is done; nothing here depends on it.
@@ -510,7 +525,7 @@ macOS does not take themes, but its own settings get surprisingly close. System 
 | Folder color | Automatic, or Orange to match |
 | Icon & widget style | Dark |
 
-System Settings › **Wallpaper** › *Colors* › **+** › `#32302F`: the background of your terminal and Neovim, as a plain desktop. With the Dock hidden and AeroSpace's small gaps, the screen is your windows and nothing else.
+System Settings › **Wallpaper** › *Colors* › **+** › `#32302F`: the background of your terminal and Neovim, as a plain desktop. With the Dock hidden and Amethyst's small gaps, the screen is your windows and nothing else.
 
 ### 17. Check everything
 
@@ -518,7 +533,7 @@ System Settings › **Wallpaper** › *Colors* › **+** › `#32302F`: the back
 bash ~/dotfiles/scripts/dry-run.sh           # tools, links, fonts, mise, Claude, Touch ID, Firefox, homelab
 bash ~/dotfiles/scripts/setup-homelab.sh -n  # the homelab part in detail
 brew bundle check --file ~/dotfiles/Brewfile # nothing missing
-aerospace reload-config --dry-run            # the window manager's file is valid
+ruby -ryaml -e 'YAML.load_file(File.expand_path("~/.config/amethyst/amethyst.yml")); puts "amethyst.yml ok"'
 ```
 
 ---
@@ -534,12 +549,11 @@ aerospace reload-config --dry-run            # the window manager's file is vali
 | <kbd>Cmd</kbd>+<kbd>Space</kbd> | Spotlight: type a few letters of an app (`gho` › Ghostty), a file, a calculation |
 | …then <kbd>Cmd</kbd>+<kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd> | browse apps / files / actions / **clipboard history** |
 | <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> | drop-down terminal, anywhere |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Return</kbd> | the terminal workspace |
-| <kbd>Cmd</kbd>+<kbd>Tab</kbd> | switch app (AeroSpace follows to its workspace) |
+| <kbd>Cmd</kbd>+<kbd>Tab</kbd> | switch app (macOS moves to its desktop) |
 
 In Spotlight's actions (<kbd>Cmd</kbd>+<kbd>3</kbd>), *Add Quick Keys* gives any action a two-letter code: `nr` for a new reminder, for instance.
 
-**Workspaces and windows (AeroSpace):** the table in section 5.
+**Desktops and windows (Amethyst):** the table in section 5.
 
 **Everywhere**
 

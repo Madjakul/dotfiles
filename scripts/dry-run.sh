@@ -64,7 +64,8 @@ check_cmd nvim
 check_cmd tmux
 if [[ "$(uname)" == "Darwin" ]]; then
     if [[ -d /Applications/Ghostty.app ]]; then pass "Ghostty installed"; else fail "Ghostty missing (brew install --cask ghostty)"; fi
-    check_cmd aerospace
+    if [[ -d /Applications/Amethyst.app ]]; then pass "Amethyst installed"; else fail "Amethyst missing (brew install --cask amethyst)"; fi
+    if [[ -e "$HOME/.amethyst.yml" ]]; then fail "~/.amethyst.yml exists and hides ~/.config/amethyst/amethyst.yml"; fi
     check_cmd mise
 else
     check_cmd kitty
@@ -149,7 +150,7 @@ echo "=== Stow Symlinks ==="
 check_symlink "$HOME/.config/nvim" "Neovim config"
 if [[ "$(uname)" == "Darwin" ]]; then
     check_symlink "$HOME/.config/ghostty" "Ghostty config"
-    check_symlink "$HOME/.config/aerospace" "AeroSpace config"
+    check_symlink "$HOME/.config/amethyst" "Amethyst config"
     check_symlink "$HOME/.config/mise" "mise config"
 else
     check_symlink "$HOME/.config/kitty" "Kitty config"

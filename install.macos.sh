@@ -77,10 +77,9 @@ step_msg "Updating Homebrew"
 brew update --quiet
 
 # Homebrew 6 refuses code from third-party taps until you trust it. Trust these
-# three items by name, not their whole taps (they are listed in the Brewfile).
+# two items by name, not their whole tap (they are listed in the Brewfile).
 if brew trust --help &>/dev/null; then
-    for item in nikitabobko/tap/aerospace \
-                macos-fuse-t/homebrew-cask/fuse-t \
+    for item in macos-fuse-t/homebrew-cask/fuse-t \
                 macos-fuse-t/homebrew-cask/fuse-t-sshfs; do
         brew trust --cask "$item" >/dev/null 2>&1 || warn_msg "Could not trust $item (brew trust --cask $item)"
     done
@@ -225,7 +224,7 @@ echo
 success_msg "Installation complete!"
 echo
 echo "Next steps (new-config.md explains each one):"
-echo "  1. Log out and back in (Spaces setting), then open AeroSpace and Ghostty once each,"
+echo "  1. Log out and back in (Spaces setting), then open Amethyst and Ghostty once each,"
 echo "     and allow both in System Settings > Privacy & Security > Accessibility"
 echo "  2. Open Firefox once, quit it, then: bash ~/dotfiles/scripts/setup-firefox.sh"
 echo "  3. Your keys: bash ~/dotfiles/scripts/setup-homelab.sh  (new-config.md, section 6)"

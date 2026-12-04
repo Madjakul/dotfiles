@@ -21,7 +21,7 @@ font-thicken = false
 # from an outdated font are not a problem here (kitty needed symbol_map for this).
 
 # ====== Window ======
-# AeroSpace tiles the windows: no title bar, a little padding, no shadows of tabs.
+# Amethyst tiles the windows: no title bar, a little padding.
 macos-titlebar-style = hidden
 window-padding-x = 6
 window-padding-y = 4
@@ -32,8 +32,8 @@ quit-after-last-window-closed = true
 mouse-hide-while-typing = true
 cursor-style-blink = false
 
-# Tabs and splits: use tmux, not Ghostty's. Native macOS tabs appear to AeroSpace
-# as separate windows (documented by both projects), and tmux sessions survive
+# Tabs and splits: use tmux, not Ghostty's. Native macOS tabs confuse tiling window
+# managers (each tab can count as a window), and tmux sessions survive
 # closing the window and work the same over SSH.
 
 # ====== Keyboard ======

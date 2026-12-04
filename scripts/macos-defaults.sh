@@ -44,13 +44,12 @@ d com.apple.finder NewWindowTarget string PfHm "new windows open your home folde
 d com.apple.desktopservices DSDontWriteNetworkStores bool true "no .DS_Store on SSHFS/SMB/NFS mounts"
 d com.apple.desktopservices DSDontWriteUSBStores bool true "no .DS_Store on the external SSD"
 
-section "Dock, Mission Control, windows (AeroSpace's recommendations)"
-d com.apple.dock autohide bool true "the Dock hides; AeroSpace keeps hidden windows in a bottom corner"
+section "Dock, Mission Control, windows"
+d com.apple.dock autohide bool true "the Dock hides: the screen is for windows"
 d com.apple.dock show-recents bool false "no recent apps in the Dock"
 d com.apple.dock minimize-to-application bool true "minimized windows go into their app icon"
-d com.apple.dock mru-spaces bool false "macOS never reorders desktops by itself"
-d com.apple.dock expose-group-apps bool true "Mission Control groups windows by app (readable with AeroSpace)"
-d com.apple.spaces spans-displays bool true "'Displays have separate Spaces' OFF: steadier with AeroSpace (logout)"
+d com.apple.dock mru-spaces bool false "desktops keep their order, so Ctrl-Option 1-5 always land on the same one"
+d com.apple.spaces spans-displays bool false "'Displays have separate Spaces' ON: each screen its own desktops and layout (logout)"
 d NSGlobalDomain NSWindowShouldDragOnGesture bool true "Ctrl-Cmd + drag moves a window from anywhere in it"
 
 section "Screenshots"

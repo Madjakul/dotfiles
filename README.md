@@ -1,6 +1,6 @@
 # Dotfiles
 
-Gruvbox Material-themed development environment for NLP research. Built around Neovim + Tmux + ZSH on Ubuntu and macOS, with first-class support for SSHFS-mounted projects on SLURM compute servers. On macOS it adds Ghostty, AeroSpace workspaces, mise for language runtimes, a hardened Firefox and Claude Code settings.
+Gruvbox Material-themed development environment for NLP research. Built around Neovim + Tmux + ZSH on Ubuntu and macOS, with first-class support for SSHFS-mounted projects on SLURM compute servers. On macOS it adds Ghostty, Amethyst tiling, mise for language runtimes, a hardened Firefox and Claude Code settings.
 
 ## Quick Install
 
@@ -56,11 +56,11 @@ Native macOS terminal with the same Gruvbox Material palette (soft background), 
 
 **Config:** [`.config/ghostty/`](./ghostty/.config/ghostty/)
 
-### [AeroSpace](https://nikitabobko.github.io/AeroSpace/guide) (macOS)
+### [Amethyst](https://github.com/ianyh/Amethyst) (macOS)
 
-i3-like tiling and five workspaces (Home, Music, Write, Code, Spare): every app lands in its own, the set opens at login, and two screens are handled. All shortcuts use <kbd>Ctrl</kbd>+<kbd>Option</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd> so they never steal an AZERTY character; the table is at the top of the file.
+Automatic tiling on macOS's own desktops: one window fills the screen, two sit side by side, three put one on the left and two stacked on the right, with a gap between them. Each screen keeps its own layout (Tall or Fullscreen). All shortcuts contain <kbd>Ctrl</kbd>, so they never swallow an AZERTY character; the table is at the top of the file, and the five desktops (Home, Music, Write, Code, Accounts) are set up in `new-config.md`.
 
-**Config:** [`.config/aerospace/aerospace.toml`](./aerospace/.config/aerospace/aerospace.toml)
+**Config:** [`.config/amethyst/amethyst.yml`](./amethyst/.config/amethyst/amethyst.yml)
 
 ### [mise](https://mise.jdx.dev)
 

@@ -1,0 +1,134 @@
+# amethyst/.config/amethyst/amethyst.yml
+# Amethyst: automatic tiling for macOS (xmonad-like), on macOS's own desktops.
+# Docs: https://github.com/ianyh/Amethyst/blob/development/docs/configuration-files.md
+# Amethyst reads ~/.amethyst.yml first, then this file: keep no ~/.amethyst.yml.
+# Changes apply when Amethyst restarts: Ctrl-Option-Shift-Z.
+#
+# ┌─ Keys (Ctrl = the key labelled Caps Lock) ──────────────────────────────────┐
+# │ Ctrl-Option ← / →            previous / next desktop      (macOS setting)   │
+# │ Ctrl-Option 1 … 5            desktop 1 … 5, no Shift       (macOS setting)  │
+# │ Ctrl-Option-Shift ← / →      send the window to the previous / next desktop │
+# │ Ctrl-Option-Shift 1 … 5      send the window to desktop 1 … 5               │
+# │ Ctrl-Shift ← / →             move the window one place back / forward       │
+# │ Ctrl-Shift ↑                 this window becomes the big one (main)         │
+# │ Ctrl-Shift ↓                 this screen: Tall ⇄ Fullscreen                 │
+# │ Ctrl-Option J / K            focus the previous / next window               │
+# │ Ctrl-Option M                focus the big window                           │
+# │ Ctrl-Option H / L            narrower / wider big window                    │
+# │ Ctrl-Option , / ;            one more / one fewer window on the big side    │
+# │ Ctrl-Option P / N            focus the other screen                         │
+# │ Ctrl-Option-Shift H / L      send the window to the other screen            │
+# │ Ctrl-Option F                float this window / tile it again              │
+# │ Ctrl-Option I                show the layout name;  Z  re-tile now          │
+# │ Ctrl-Option-Shift T          tiling off / on;       Z  restart Amethyst     │
+# └─────────────────────────────────────────────────────────────────────────────┘
+#
+# Why these modifiers on a French AZERTY Mac: Option, alone or with Shift, types a
+# character with almost every key (Option-( is `{`), so Amethyst's default
+# Option-Shift would swallow characters. Any combination containing Ctrl types
+# nothing. Ctrl-Option-T stays free for Ghostty's drop-down terminal, and
+# Ctrl-Option-Space for macOS's input-source switch.
+#
+# How keys are named: Amethyst reads them through the CURRENT keyboard layout,
+# without Shift. Letters are the letters printed on your keys. The digit row
+# types & é " ' ( without Shift on AZERTY, so desktops 1-5 are written that way
+# ('1' maps to no key at all on AZERTY). Same for '.', which needs Shift: the
+# main-pane count uses , and ; instead.
+
+mod1: [control, option]           # window keys
+mod2: [control, option, shift]    # send somewhere
+mod3: [control, shift]            # your Ubuntu "move" habit
+
+# Tall: one window fills the screen; two sit side by side; from three on, the
+# first stays on the left and the others stack on the right. Fullscreen: every
+# window full size, one in front. Each screen and each desktop keeps its own.
+layouts:
+  - tall
+  - fullscreen
+
+# ── Layout ──────────────────────────────────────────────────────────────────────
+cycle-layout:          {mod: mod3, key: down}
+cycle-layout-backward: false
+select-tall-layout:       false
+select-wide-layout:       false
+select-fullscreen-layout: false
+select-column-layout:     false
+display-current-layout: {mod: mod1, key: i}
+shrink-main:    {mod: mod1, key: h}
+expand-main:    {mod: mod1, key: l}
+increase-main:  {mod: mod1, key: ','}
+decrease-main:  {mod: mod1, key: ';'}
+
+# ── Focus and order ─────────────────────────────────────────────────────────────
+focus-ccw:   {mod: mod1, key: j}
+focus-cw:    {mod: mod1, key: k}
+focus-main:  {mod: mod1, key: m}
+swap-ccw:    {mod: mod3, key: left}
+swap-cw:     {mod: mod3, key: right}
+swap-main:   {mod: mod3, key: up}
+
+# ── Desktops (macOS Spaces) ─────────────────────────────────────────────────────
+# Sending a window uses macOS's own "Switch to Desktop N" shortcut, whatever you
+# set it to in System Settings (new-config.md, section 1).
+throw-space-left:  {mod: mod2, key: left}
+throw-space-right: {mod: mod2, key: right}
+throw-space-1: {mod: mod2, key: '&'}
+throw-space-2: {mod: mod2, key: 'é'}
+throw-space-3: {mod: mod2, key: '"'}
+throw-space-4: {mod: mod2, key: "'"}
+throw-space-5: {mod: mod2, key: '('}
+throw-space-6:  false
+throw-space-7:  false
+throw-space-8:  false
+throw-space-9:  false
+throw-space-10: false
+follow-space-thrown-windows: true   # you go with the window
+
+# ── Screens ─────────────────────────────────────────────────────────────────────
+focus-screen-ccw: {mod: mod1, key: p}
+focus-screen-cw:  {mod: mod1, key: n}
+swap-screen-ccw:  {mod: mod2, key: h}
+swap-screen-cw:   {mod: mod2, key: l}
+focus-screen-1: false
+focus-screen-2: false
+focus-screen-3: false
+focus-screen-4: false
+focus-screen-5: false
+throw-screen-1: false
+throw-screen-2: false
+throw-screen-3: false
+throw-screen-4: false
+throw-screen-5: false
+
+# ── Window state, Amethyst itself ───────────────────────────────────────────────
+toggle-float:      {mod: mod1, key: f}
+toggle-tiling:     {mod: mod2, key: t}
+reevaluate-windows: {mod: mod1, key: z}
+relaunch-amethyst: {mod: mod2, key: z}
+toggle-focus-follows-mouse: false
+
+# ── Look ────────────────────────────────────────────────────────────────────────
+window-margins: true
+window-margin-size: 10        # the gap between windows, in points
+smart-window-margins: true    # no gap when a window is alone: it fills the screen
+enables-layout-hud: true      # the layout's name flashes when it changes
+enables-layout-hud-on-space-change: false
+
+# ── Behaviour ───────────────────────────────────────────────────────────────────
+new-windows-to-main: false    # a new window joins the stack; the big one stays
+restore-layouts-on-launch: true
+mouse-follows-focus: false
+focus-follows-mouse: false
+mouse-swaps-windows: true     # drop a window on another to swap them
+mouse-resizes-windows: true   # dragging a window's edge resizes the big side
+float-small-windows: true     # dialogs and palettes float
+
+# Small utility apps float instead of taking half a screen (bundle ids:
+# `osascript -e 'id of app "Name"'`).
+floating:
+  - com.apple.systempreferences
+  - com.apple.calculator
+  - com.apple.archiveutility
+  - me.proton.pass.electron
+  - org.cryptomator
+floating-is-blacklist: true
