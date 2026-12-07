@@ -20,7 +20,8 @@
 # `git diff` shows the change.
 
 [tools]
-node = "lts"        # Copilot and Mason (pyright, prettier) in Neovim need it
+go = "latest"
+node = "22"        # Copilot and Mason (pyright, prettier) in Neovim need it
 ruby = "latest"     # precompiled on Apple Silicon: no compiler, no wait
 # go = "latest"     # uncomment when a project needs them, or use `mise use go@1.24`
 # java = "temurin-21"
