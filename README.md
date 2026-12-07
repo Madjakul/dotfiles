@@ -142,6 +142,7 @@ Zinit-managed plugins (syntax highlighting, autosuggestions, fzf-tab) with conda
 | `scripts/stow-all.sh` | Link the dotfiles into `$HOME`, backing up files in the way |
 | `scripts/macos-defaults.sh` | macOS settings, one commented line each; firewall and Touch ID for `sudo` (`-n` to preview) |
 | `scripts/setup-firefox.sh` | Copy `firefox/user.js` (hardened, low-friction) into your Firefox profile |
+| `scripts/setup-keyboard-remap.sh` | macOS: PC keyboards get Caps Lock ⇄ Control and left Alt ⇄ Windows, AltGr untouched (login agent running `keyboard-remap.sh`) |
 | `scripts/setup-claude.sh` | Claude Code's `~/.claude/settings.json` and `CLAUDE.md` from `claude/` (merged, never overwritten) |
 | `scripts/new-device-keys.sh` | Give a new laptop its own homelab SSH keys |
 | `scripts/authorize-device.sh` | On a laptop the servers accept: authorize a new laptop's keys on the Pi and the Tiny |

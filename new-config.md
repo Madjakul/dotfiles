@@ -62,7 +62,7 @@ So swapping Caps Lock and Control touches the terminal keys only. <kbd>Cmd</kbd>
 1. System Settings › Keyboard › **Keyboard Shortcuts…** › **Modifier Keys**.
 2. At the top, *Select keyboard*: the MacBook's own keyboard.
 3. **Caps Lock key** → *Control*. **Control key** → *Caps Lock*. Done.
-4. Do it again for each external keyboard: macOS stores it per keyboard.
+4. Do it again for each external **Apple** keyboard: macOS stores it per keyboard. For PC keyboards, see *An external PC keyboard* below.
 
 *You should see:* pressing Caps Lock + <kbd>a</kbd> in Terminal moves the cursor to the start of the line.
 
@@ -71,6 +71,21 @@ Everywhere in this page, **<kbd>Ctrl</kbd> means the key labelled Caps Lock.**
 **In the same window,** under **Mission Control**, change *Move left a space* to <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>←</kbd> and *Move right a space* to <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>→</kbd> (double-click the shortcut, press the new keys). That is your Ubuntu habit for switching desktops, and it frees <kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd>, which jump by word in zsh. Section 5 adds the shortcuts for desktops 1 to 5 once they exist.
 
 **Input source.** Keep *French*: it matches what is printed on the keys. If your fingers know the Linux AZERTY placement of `{ } [ ] | \ ~` (with AltGr), add *French – PC* (Keyboard › Text Input › Edit… › **+**): the right <kbd>Option</kbd> key then behaves as AltGr, at the cost of a few symbols no longer matching the keycaps. Switch between the two from the input menu in the menu bar, or set Keyboard › *Press 🌐 key to* › *Change Input Source*.
+
+**An external PC keyboard** (Ctrl, Windows, Alt on the left of the space bar, AltGr on the right). Don't use System Settings' *Option key* and *Command key* settings for it: they change **both** Alt keys, so AltGr becomes <kbd>Cmd</kbd> and stops typing `~` and `@`. A script does it per side instead, for every non-Apple keyboard you plug in: Caps Lock ⇄ left Control, left Alt ⇄ Windows (so <kbd>Cmd</kbd> sits next to the space bar, as on a Mac), and AltGr untouched.
+
+1. In Modifier Keys, select the PC keyboard and click **Restore Defaults**, so the script is the only thing changing its keys.
+2. Add the *French – PC* input source (above) and use it with that keyboard.
+3. In Ghostty:
+
+   ```sh
+   bash ~/dotfiles/scripts/setup-keyboard-remap.sh
+   bash ~/dotfiles/scripts/keyboard-remap.sh -n
+   ```
+
+*You should see:* `Installed: …/org.dotfiles.keyboard-remap.plist`, then `ok … already mapped` for the keyboard. On it, Caps Lock + <kbd>a</kbd> goes to the start of the line, the Alt key next to the space bar does <kbd>Cmd</kbd>+<kbd>Tab</kbd>, and AltGr+<kbd>é 2</kbd> then <kbd>Space</kbd> types `~`, AltGr+<kbd>à 0</kbd> types `@`.
+
+The mapping lives in the keyboard's driver and disappears when you unplug it, so a login agent re-applies it every 5 seconds: after plugging the keyboard in, its keys are right within 5 seconds. To undo everything: `bash ~/dotfiles/scripts/setup-keyboard-remap.sh --remove`, then unplug and replug the keyboard.
 
 ### 2. Run the installer
 
