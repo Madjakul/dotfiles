@@ -1,6 +1,6 @@
 // firefox/user.js: Firefox hardened without friction.
 //
-// scripts/setup-firefox.sh copies this file, plus your domain, into your Firefox
+// scripts/setup-firefox.sh copies this file, unchanged, into your Firefox
 // profile. Firefox reads it at every start, and a pref set here wins over Settings
 // and about:config. To give a pref back to Settings: delete its line here, rerun
 // the script, restart Firefox.
@@ -26,13 +26,14 @@ user_pref("privacy.globalprivacycontrol.enabled", true);       // GPC: "do not s
 
 // ====== HTTPS and DNS ======
 user_pref("dom.security.https_only_mode", true);               // HTTPS everywhere; it asks before plain HTTP
-// DNS over HTTPS to Mullvad (the same resolver your AdGuards use upstream), with the
-// system resolver as fallback (mode 2). It enables Encrypted Client Hello where sites
-// offer it. Your homelab names and Tailscale's go to the system resolver instead:
-// setup-firefox.sh appends network.trr.excluded-domains with your domain.
-user_pref("network.trr.mode", 2);
-user_pref("network.trr.uri", "https://dns.mullvad.net/dns-query");
-user_pref("network.trr.custom_uri", "https://dns.mullvad.net/dns-query");
+// DNS: the system's, like every other app (mode 5 = Firefox's own DNS over HTTPS off).
+// With Tailscale's DNS on, the system asks your AdGuards, which already use encrypted
+// DNS upstream; Firefox's own DoH would add nothing but would bypass them, so your
+// homelab names would not resolve. Cost: no Encrypted Client Hello, which Firefox
+// enables only with its own DoH. The empty exclusion list clears what older versions
+// of setup-firefox.sh wrote into the profile.
+user_pref("network.trr.mode", 5);
+user_pref("network.trr.excluded-domains", "");
 
 // ====== Telemetry, studies, sponsored content ======
 user_pref("datareporting.healthreport.uploadEnabled", false);

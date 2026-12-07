@@ -39,7 +39,7 @@ Open System Settings (<kbd>Cmd</kbd>+<kbd>Space</kbd>, type `settings`, <kbd>Ret
 | --- | --- | --- |
 | General › Software Update › Automatic updates (the **i**) | Everything on, including *Security Responses and system files* | Fixes arrive without you |
 | Privacy & Security › FileVault | **On** | The disk is encrypted: a stolen laptop gives nothing, your keys included |
-| General › Sharing › Local hostname | `fk-macbook` | It appears in Tailscale and in AdGuard's client list |
+| General › Sharing › Local hostname | a short name of your choice, written `<mac-name>` below | It appears in Tailscale and in AdGuard's client list |
 | *Your name* › iCloud › Drive › *Desktop & Documents Folders* | **Off** (with Drive off, as on the free 5 GB plan, the option is hidden and already off) | Otherwise `~/Documents` is uploaded continuously and fights with git, conda and the vault |
 | *Your name* › iCloud › Private Relay | **Off** (only iCloud+ has it: on the free plan it appears as an advert under *Get More with iCloud+*, and nothing runs) | It answers DNS for your apps itself, around Tailscale and AdGuard, so `latex.<domain>` stops resolving. Tailscale and the AdGuards already keep your DNS private |
 | Privacy & Security › Analytics & Improvements | All off | Nothing leaves the Mac to "improve" anything |
@@ -85,7 +85,7 @@ It takes 30 to 50 minutes and asks for attention four times: the Xcode tools dia
 1. **Xcode Command Line Tools.** A dialog asks to install them: click *Install*. Apple's compilers plus `git` and `make`.
 2. **Your dotfiles** are cloned to `~/dotfiles`.
 3. **Homebrew,** then three explicit trusts: Homebrew 6 refuses code from third-party taps until you trust it, and the script trusts exactly two items by name (FUSE-T's two packages), not their whole taps.
-4. **`brew bundle`** installs everything in `~/dotfiles/Brewfile`: Ghostty, Amethyst, Firefox, Helium, Zotero, Obsidian, Spotify, Cryptomator, Proton Pass, Tailscale, the fonts, and the command-line tools. Each line has a comment.
+4. **`brew bundle`** installs everything in `~/dotfiles/Brewfile`: Ghostty, Amethyst, AltTab, Firefox, Helium, Zotero, Obsidian, Spotify, Cryptomator, Proton Pass, Tailscale, the fonts, and the command-line tools. Each line has a comment.
 5. **Miniforge** (conda) into `~/miniforge3`: your Python (section 10).
 6. **Rust and Oh My Zsh** through their official installers.
 7. **Links.** `scripts/stow-all.sh` links every configuration. Anything already in the way is moved to `~/.dotfiles-backup/<date>/`, never deleted.
@@ -102,7 +102,7 @@ If a step fails (a network hiccup during `brew bundle`, say), run the same comma
 
 1. **Log out and back in** (Apple menu › Log Out). The Spaces setting only applies after it.
 2. Open **Amethyst** (<kbd>Cmd</kbd>+<kbd>Space</kbd>, `amethyst`). macOS asks for Accessibility access: System Settings › Privacy & Security › **Accessibility**, turn Amethyst on. If macOS says the app "cannot be opened", go to Privacy & Security and click *Open Anyway* just below the message.
-3. Open **Ghostty** the same way, and give it Accessibility too: that is what lets its drop-down terminal answer <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> from any app.
+3. Open **Ghostty** the same way, and give it Accessibility too: that is what lets its drop-down terminal answer <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> from any app. Do the same for **AltTab** (section 5 sets it up).
 4. Quit Amethyst from its menu-bar icon and open it again, so it starts with its permission.
 
 *You should see:* Amethyst's icon in the menu bar, and two open windows sharing the screen side by side with a gap (section 5).
@@ -111,7 +111,7 @@ If a step fails (a network hiccup during `brew bundle`, say), run the same comma
 
 **Why Ghostty here, and kitty still on Ubuntu.** Both are fast GPU terminals that speak the same modern protocols (kitty's keyboard and image protocols included), so Neovim, tmux and image previews behave the same. On a Mac, Ghostty is a native app: real macOS windows that Amethyst can tile, Secure Keyboard Entry, system fullscreen, and a built-in drop-down terminal. It also carries the Nerd Font icons itself, so the blank-box problem kitty needed `symbol_map` for cannot happen. Its configuration is `ghostty/.config/ghostty/config.ghostty`, commented line by line, with the same Gruvbox Material palette as kitty and Neovim.
 
-- **The drop-down terminal:** <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> anywhere, like <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> on Ubuntu. Press it again to hide it; its shell keeps running.
+- **The drop-down terminal:** <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> anywhere, like <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> on Ubuntu. Press it again to hide it; its shell keeps running. It answers only while Ghostty is running, which is why Ghostty opens at login (section 5, step 4).
 - **Tabs and splits: tmux,** not Ghostty's. Ghostty's tabs are native macOS tabs, which tiling managers handle badly; tmux sessions also survive closing the window and work the same over SSH.
 - **AZERTY:** the **left** <kbd>Option</kbd> is Alt inside the terminal (zsh <kbd>Alt</kbd>+<kbd>.</kbd>, fzf <kbd>Alt</kbd>+<kbd>c</kbd>); the **right** <kbd>Option</kbd> still types `{ } [ ] | ~`.
 - **Reload the config:** <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>,</kbd>.
@@ -146,9 +146,9 @@ Ghostty's own SSH integration (which would do this automatically) stays **off** 
 | --- | --- | --- |
 | <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>&amp; 1</kbd> | 1 Home | Mail, Calendar, Reminders, Messages, the Proton Mail web app |
 | <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>é 2</kbd> | 2 Music | Spotify, Helium (YouTube) |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>" 3</kbd> | 3 Write | Obsidian, Zotero, Firefox, Skim |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>' 4</kbd> | 4 Code | Ghostty (tmux inside) |
-| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>( 5</kbd> | 5 Accounts | Safari, signed in everywhere |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>" 3</kbd> | 3 Write | Obsidian, Zotero, Skim, the Overleaf web app (section 12) |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>' 4</kbd> | 4 Code | Ghostty (tmux inside), Firefox beside it for searching |
+| <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>( 5</kbd> | 5 Accounts | Safari, your default browser, signed in everywhere |
 
 The digits are the keys of the top row, pressed without <kbd>Shift</kbd>.
 
@@ -157,9 +157,19 @@ The digits are the keys of the top row, pressed without <kbd>Shift</kbd>.
 1. **Create them.** Open Mission Control (<kbd>F3</kbd>, or three fingers up on the trackpad), move the pointer to the top of the screen, and click **+** until the bar shows *Desktop 1* to *Desktop 5*. Click *Desktop 1* to leave.
 2. **Their shortcuts.** System Settings › Keyboard › Keyboard Shortcuts… › **Mission Control**, open the *Mission Control* line's arrow: *Switch to Desktop 1* to *5* now exist. Tick each and set it to <kbd>Ctrl</kbd>+<kbd>Option</kbd> + the top-row key 1 to 5 (double-click, press the keys). Amethyst uses these same shortcuts to send windows, so they must be on.
 3. **Give each app its desktop.** Go to the desktop (<kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>&amp; 1</kbd>…), open the app, then right-click its icon in the Dock (move the pointer to the bottom edge: the Dock is hidden) › **Options** › *Keep in Dock*, then again › Options › **Assign To: This Desktop**. Do it for every app of the table. From then on the app opens on its desktop, whatever desktop you are on.
-4. **Open them at login.** System Settings › General › **Login Items & Extensions** › *Open at Login* › **+**: Amethyst, Mail, Calendar, Safari, Spotify, Obsidian, Zotero, Firefox and Ghostty. When you log out or restart, keep *Reopen windows when logging back in* ticked: browsers come back with their tabs and accounts.
+4. **Open them at login.** System Settings › General › **Login Items & Extensions** › *Open at Login* › **+**: Amethyst, AltTab, Mail, Calendar, Safari, Spotify, Obsidian, Zotero, Firefox and Ghostty. When you log out or restart, keep *Reopen windows when logging back in* ticked: browsers come back with their tabs and accounts.
 
 *You should see,* after a log out and back in: each app on its desktop, Mail and Calendar side by side on desktop 1, Safari alone and full size on desktop 5.
+
+#### <kbd>Cmd</kbd>+<kbd>Tab</kbd>: only this desktop's windows (AltTab)
+
+macOS's own <kbd>Cmd</kbd>+<kbd>Tab</kbd> lists every running app. AltTab replaces it with a switcher that lists **windows**, and only those of the desktop you are on.
+
+1. Open AltTab's settings (its menu-bar icon › Settings) › **Controls** › *Shortcut 1*: set *Hold* to <kbd>Cmd</kbd> and *Select next window* to <kbd>Tab</kbd> (click each field, press the key). Set *Show windows from* to **Visible Spaces**. Leave *Shortcut 2* as it is or clear it.
+2. **Quit AltTab from its menu-bar icon and open it again.** AltTab turns macOS's own switcher off when it starts with a <kbd>Cmd</kbd>+<kbd>Tab</kbd> shortcut; until then, the Apple switcher flashes for a moment before AltTab's. If it still flashes after a restart, update AltTab (`brew upgrade --cask alt-tab`: a recent version fixed a case where the Apple switcher stayed on for a whole session), then log out and back in.
+3. Window previews need *Screen & System Audio Recording* (Privacy & Security). Without it, AltTab shows app icons and titles, which is enough.
+
+*You should see:* <kbd>Cmd</kbd>+<kbd>Tab</kbd> on desktop 4 lists only Ghostty and Firefox, and the Apple switcher never appears.
 
 #### The keys
 
@@ -207,13 +217,13 @@ With the mouse: drop a window on another to swap them, and drag the edge between
 bash ~/dotfiles/scripts/new-device-keys.sh
 ```
 
-It creates `~/.ssh/pi_ed25519`, `tiny_ed25519` and `tools_ed25519` (it never touches keys that exist), asks a passphrase for the first two, and copies the three **public** halves into `~/homelab-keys-fk-macbook/`. A public key is not secret: send that folder to the Ubuntu laptop by any means (a USB stick, Proton Drive, a mail to yourself).
+It creates `~/.ssh/pi_ed25519`, `tiny_ed25519` and `tools_ed25519` (it never touches keys that exist), asks a passphrase for the first two, and copies the three **public** halves into `~/homelab-keys-<mac-name>/`. A public key is not secret: send that folder to the Ubuntu laptop by any means (a USB stick, Proton Drive, a mail to yourself).
 
 ```sh
 # On the Ubuntu laptop, which the servers already accept
 cd ~/dotfiles && git pull
-bash scripts/authorize-device.sh -n ~/Downloads/homelab-keys-fk-macbook   # checks the three keys, sends nothing
-bash scripts/authorize-device.sh ~/Downloads/homelab-keys-fk-macbook
+bash scripts/authorize-device.sh -n ~/Downloads/homelab-keys-<mac-name>   # checks the three keys, sends nothing
+bash scripts/authorize-device.sh ~/Downloads/homelab-keys-<mac-name>
 ```
 
 It adds the Mac's login key on each server, and the toolbox key with its forced command for the `tools` user (it asks your server password for `sudo`, once per server). Every line is built from the `.pub` file, nothing is pasted, and running it twice adds nothing.
@@ -264,13 +274,13 @@ Finally, the guide's proof that the servers cannot reach your laptop (S1): run `
 
 | Browser | Role | Why this one |
 | --- | --- | --- |
-| **Safari** (built in) | Accounts (desktop 5): bank, government, anything tied to your accounts | Passkeys, Apple Pay, the Keychain; the most battery-friendly; never your research tabs |
-| **Firefox**, hardened | Write: research, papers, Overleaf, the homelab pages. **Your default browser** | The strongest privacy you can configure without breakage, and the fullest uBlock Origin |
+| **Safari** (built in) | **Your default browser.** Accounts (desktop 5): sign-in links, bank, government, the homelab pages, Overleaf as a web app | Every account is signed in there, so one-time sign-in links just work; passkeys, Apple Pay, the Keychain; the most battery-friendly |
+| **Firefox**, hardened | Searching, beside the terminal (desktop 4) | The strongest privacy you can configure without breakage, and the fullest uBlock Origin, for the pages you visit once |
 | **Helium** | Music (YouTube) and the fallback for sites that only work in Chrome | Chromium with Google's services removed (built on ungoogled-chromium's patches), uBlock Origin built in, and it updates itself. See the note below on ungoogled-chromium |
 
 **Why Helium rather than ungoogled-chromium.** ungoogled-chromium is well maintained: its main project followed every Chromium release in 2026 (40 updates since June; Chromium 158.0.8127.107 on 1 December). Its **Mac build** is a separate project with fewer hands, and it trails: on 3 December it still shipped Chromium 157, while the main project had moved to 158 on 12 November. A browser one version behind misses that version's security fixes, and the Mac build never updates itself either (`brew upgrade` does it, once the cask catches up). Helium 0.22.6, released on 2 December, already runs Chromium 158.0.8127.107 and installs its own updates. The cost: Helium is younger (still 0.x) and made by one small company. If it ever stalls, the commented ungoogled-chromium line in `Brewfile.extras` is the fallback.
 
-Make Firefox the default: System Settings › Desktop & Dock › *Default web browser*. Links from the terminal, Obsidian, Zotero and Mail then open in the research browser; Safari stays for your accounts.
+Make Safari the default: System Settings › Desktop & Dock › *Default web browser* › Safari. Links from Mail, Obsidian, Zotero and the terminal then open where your accounts already are, which is what one-time sign-in links need.
 
 **All three: tabs come back and you stay logged in.** Each restores its last session and keeps its cookies. Each asks where to save every download, so nothing piles up unsorted in Downloads.
 
@@ -283,12 +293,13 @@ Make Firefox the default: System Settings › Desktop & Dock › *Default web br
    bash ~/dotfiles/scripts/setup-firefox.sh --open
    ```
 
-   It writes `firefox/user.js` (24 settings, each commented) into your profile, adds your homelab domain to the DNS exclusions from your private env file, and opens the two extension pages.
-3. Install **uBlock Origin** and **Proton Pass** from those pages. That is all.
+   It writes `firefox/user.js` (23 settings, each commented) into your profile and opens the two extension pages. Nothing private goes into it.
+3. Install **uBlock Origin** and **Proton Pass** from those pages.
+4. System Settings › Privacy & Security › **Local Network**: turn Firefox on. macOS asks every app except its own before it talks to devices at home; without it, Firefox cannot reach your homelab pages while Safari can.
 
-*You should see:* Settings › Privacy & Security shows *Strict* tracking protection and *HTTPS-Only Mode in all windows*; `https://latex.<domain>` opens at home and over Tailscale.
+*You should see:* Settings › Privacy & Security shows *Strict* tracking protection and *HTTPS-Only Mode in all windows*; one of your homelab pages opens in Firefox at home and over Tailscale.
 
-What `user.js` sets, in short: tracking protection *Strict* (which also isolates every site's cookies, *Total Cookie Protection*); Firefox's fingerprinting protection in every window; Global Privacy Control; HTTPS-only; DNS over HTTPS to Mullvad (the resolver your AdGuards use) with your homelab and Tailscale names left to your own DNS; tabs restored; downloads always ask; telemetry, studies, sponsored tiles and the AI sidebar off; the built-in password manager off, since Proton Pass does that job everywhere. It deliberately does **not** turn on `resistFingerprinting` or clear cookies on exit: those are where hardened Firefox becomes painful.
+What `user.js` sets, in short: tracking protection *Strict* (which also isolates every site's cookies, *Total Cookie Protection*); Firefox's fingerprinting protection in every window; Global Privacy Control; HTTPS-only; the system's DNS, so your AdGuards answer (over Tailscale, they already encrypt upstream); tabs restored; downloads always ask; telemetry, studies, sponsored tiles and the AI sidebar off; the built-in password manager off, since Proton Pass does that job everywhere. It deliberately does **not** turn on `resistFingerprinting` or clear cookies on exit: those are where hardened Firefox becomes painful.
 
 **Why no Decentraleyes or LocalCDN.** They were useful before browsers partitioned their caches per site. With *Total Cookie Protection*, a CDN can no longer follow you from site to site through its cached files. These extensions are now redundant, their bundled libraries are years out of date, and the fact that you run one is itself a fingerprint. ClearURLs and Cookie AutoDelete are covered by uBlock Origin and by cookie partitioning the same way. Fewer extensions also means fewer programs that can read every page you open.
 
@@ -448,7 +459,7 @@ git pull origin main          # on a new Mac; on the first one, commit and push 
 
   Upgrade it with `conda run -n llm pip install -U llm llm-anthropic llm-mistral llm-ollama`, which keeps the plugins.
 
-Unpublished results, papers you review and anything from the Ministry go to none of these.
+Unpublished results, papers you review and anything from your employer go to none of these.
 
 ### 12. The research stack
 
@@ -466,7 +477,7 @@ Each device keeps a full copy of your library and your notes; the Tiny only rela
 3. Install **ZotLit** (the Zotero bridge); it reads the local Zotero library.
 4. For Neovim, add `export OBSIDIAN_VAULT="$HOME/Notes/postdoc"` to `~/.local/bin/private_aliases`. Inside the vault, <kbd>Space</kbd> <kbd>o</kbd> <kbd>o</kbd> opens a note by name, <kbd>o</kbd> <kbd>s</kbd> searches, <kbd>o</kbd> <kbd>n</kbd> creates, <kbd>o</kbd> <kbd>t</kbd> opens today's note, <kbd>o</kbd> <kbd>b</kbd> lists backlinks. Sync still goes through the app: after a Neovim-only session, open Obsidian for a moment.
 
-**Overleaf** lives in Firefox at `latex.<domain>`. Upload the Better BibTeX `.bib` again when you add references, since Overleaf cannot reach the laptop.
+**Overleaf** becomes an app of its own: open `latex.<domain>` in Safari, sign in, File › **Add to Dock**, name it *Overleaf*, then assign it to desktop 3 (section 5, step 3). It stays signed in like Safari. Upload the Better BibTeX `.bib` again when you add references, since Overleaf cannot reach the laptop.
 
 **Forgejo.** `git clone https://git.<domain>/<you>/<repo>.git`. At the first push git asks a username and password: the password is your Forgejo token, and macOS keeps it in the Keychain.
 
@@ -549,7 +560,7 @@ ruby -ryaml -e 'YAML.load_file(File.expand_path("~/.config/amethyst/amethyst.yml
 | <kbd>Cmd</kbd>+<kbd>Space</kbd> | Spotlight: type a few letters of an app (`gho` › Ghostty), a file, a calculation |
 | …then <kbd>Cmd</kbd>+<kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd> | browse apps / files / actions / **clipboard history** |
 | <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> | drop-down terminal, anywhere |
-| <kbd>Cmd</kbd>+<kbd>Tab</kbd> | switch app (macOS moves to its desktop) |
+| <kbd>Cmd</kbd>+<kbd>Tab</kbd> | switch window, on this desktop only (AltTab, section 5) |
 
 In Spotlight's actions (<kbd>Cmd</kbd>+<kbd>3</kbd>), *Add Quick Keys* gives any action a two-letter code: `nr` for a new reminder, for instance.
 

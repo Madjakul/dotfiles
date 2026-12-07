@@ -6,9 +6,8 @@
 #   bash scripts/setup-firefox.sh --open  same, then open the extension pages
 #
 # Open Firefox once and quit it before the first run: the profile must exist.
-# The profile receives a COPY, built from firefox/user.js plus one private line
-# (your homelab domain, read from ~/.config/homelab/env), so the domain never enters
-# this public repository. After editing firefox/user.js, run this again.
+# The profile receives a COPY of firefox/user.js, with a header saying where it came
+# from. After editing firefox/user.js, run this again.
 # A user.js that this script did not write is kept as user.js.bak-DATE.
 #
 # Works on macOS and Ubuntu (including the snap Firefox). bash 3.2 compatible.
@@ -41,25 +40,12 @@ case "$rel" in /*) profile="$rel" ;; *) profile="$root/$rel" ;; esac
 [[ -n "$rel" && -d "$profile" ]] || { echo "Could not find the default profile in $root/profiles.ini" >&2; exit 1; }
 echo "Profile: ${profile/#$HOME/~}"
 
-# Private value: the homelab domain, read as text (the env file is never executed).
-domain=""
-envf="$HOME/.config/homelab/env"
-if [[ -f "$envf" ]]; then
-    domain="$(sed -n 's/^[[:space:]]*HOMELAB_DOMAIN[[:space:]]*=[[:space:]]*["'\'']*\([^"'\''#[:space:]]*\).*/\1/p' "$envf" | head -n 1)"
-    [[ "$domain" == "example.org" ]] && domain=""
-fi
-excluded="ts.net${domain:+,$domain}"
-
 tmp="$(mktemp)"
 {
     echo "$MARK on $(date +%F) from firefox/user.js."
     echo "// Do not edit here: edit firefox/user.js in your dotfiles and run the script again."
     echo
     cat "$SRC"
-    echo
-    echo "// ====== Local (not in the repository) ======"
-    echo "// Names Firefox must ask your own DNS for: Tailscale's, and your homelab's."
-    echo "user_pref(\"network.trr.excluded-domains\", \"$excluded\");"
 } > "$tmp"
 
 target="$profile/user.js"
@@ -67,7 +53,7 @@ if [[ -f "$target" ]] && ! head -n 1 "$target" | grep -qF "$MARK"; then
     echo "  backup   user.js (not written by this script) -> user.js.bak-$(date +%Y%m%d)"
     [[ $dry -eq 1 ]] || cp -p "$target" "$target.bak-$(date +%Y%m%d)"
 fi
-echo "  write    user.js: $(grep -c '^user_pref' "$tmp") prefs; DNS exclusions: $excluded"
+echo "  write    user.js: $(grep -c '^user_pref' "$tmp") prefs"
 if [[ $dry -eq 1 ]]; then
     rm -f "$tmp"; echo; echo "Dry run: nothing changed."; exit 0
 fi
