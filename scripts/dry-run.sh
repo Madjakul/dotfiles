@@ -158,6 +158,7 @@ fi
 check_symlink "$HOME/.config/ohmyposh" "Oh My Posh config"
 check_symlink "$HOME/.tmux.conf" "Tmux config"
 check_symlink "$HOME/.zshrc" "ZSH config"
+check_symlink "$HOME/.config/zsh/files.zsh" "File naming helpers (ff, fname, namecheck)"
 for d in "$HOME/.config" "$HOME/.config/zsh"; do
     if [[ -L "$d" ]]; then
         fail "$d is a symlink: apps would write into the repo (rm it, then bash scripts/stow-all.sh)"

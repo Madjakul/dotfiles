@@ -371,43 +371,104 @@ Its first-run screen offers privacy defaults: keep them. Then Settings › Downl
 
 **About moving the calendar.** Keeping Google Calendar viewed in Apple Calendar is the low-friction choice, and it pairs well with a Gmail address. If the point is privacy, Proton Calendar is the alternative you already pay for, with one cost: Apple Calendar can only *subscribe* to it read-only, so you would edit events in Proton's web app (add it to the Dock like Proton Mail). Decide once the Inria forwarding is done; nothing here depends on it.
 
-### 9. Files: the Mac for work, the SSD for you
+### 9. Files: one naming rule, one tree
 
-**On the Mac,** work only, in six places:
+The aim: for any document, you can predict both its name and its folder, so finding it never depends on memory.
+
+#### The naming rule
+
+| Kind of file | Pattern | Example |
+| --- | --- | --- |
+| A file you keep | `DATE_issuer_type_subject.ext` | `2026-12-03_edf_invoice_electricity.pdf` |
+| A file you send to someone | `surname-firstname_type_target_DATE.ext` | `surname-firstname_cv_2026-12.pdf` |
+
+- **Characters:** lowercase `a-z`, digits, `-` between the words of a field, `_` between fields, one `.` before the extension. No spaces, capitals or accents: the shell needs no quotes, Linux, Windows and exFAT accept every name, and an `é` cannot be stored two different ways (macOS can write it decomposed, Linux and git compare bytes).
+- **The date** comes first, written `YYYY-MM-DD`, `YYYY-MM` or `YYYY`, so sorting by name sorts by date. It is the document's own date (issued on, or the period it covers), never the day you downloaded it.
+- **The issuer** is whoever produced the document, in one short word: `dgfip`, `edf`, `university`, `landlord`.
+- **The type** comes from one closed list, `agents/skills/file-naming/types.txt` (`invoice`, `payslip`, `certificate`, `contract`, `tax-notice`…). Add a word there on purpose, never on the fly: retrieval works only if the same kind of document always gets the same word.
+- **The subject** is optional: a few words that tell two documents of the same kind apart.
+- **Versions:** `_v02`, `_signed`. Never `final`, `new`, `copy` or `(1)`.
+- **A file you send** starts with your name, because the recipient's folder is full of `CV.pdf`.
+
+Three exceptions. In a folder that is itself a series (a course, the thesis chapters), an ordinal replaces the date: `30-teaching/2026-27_m2-nlp/03_attention_slides.pdf`. A living document, edited over time (a guide, a plan), has no date: its folder's history is the version. Photos keep the camera's names inside dated folders. Code follows each language's conventions; repositories are named in kebab-case.
+
+#### The tree on the Mac
 
 ```text
-~/code/            one folder per git repository: thesis, papers, dotfiles, museum
-~/Documents/       work that is not code, by area, numbered so the order never moves:
-   10 Thesis/  20 Papers/  30 Teaching/  40 Admin/  90 Archive/
+~/code/            one folder per git repository: thesis, papers, dotfiles, agent-skills
+~/Documents/       everything that is not code, by area, numbered so the order never moves:
+   10-thesis/  20-papers/  30-teaching/  40-admin/  90-archive/
+~/Documents/40-admin/
+   10-identity/  20-tax/  30-bank/  40-health/  50-housing/
+   60-work/  70-insurance/  90-archive/
+~/ai/              one folder per agent project (section 11)
 ~/Notes/postdoc/   the Obsidian vault (syncs through the Tiny)
 ~/Zotero/          Zotero's own data folder: never edit by hand
-~/claude/          one folder per Claude topic (section 11)
 ~/mnt/             empty folders where cluster projects get mounted (section 13)
 ~/Downloads/       an inbox: browsers ask where to save, so what lands here is temporary
 ```
 
-Drag these into Finder's sidebar (Finder › Settings › Sidebar: untick Recents, AirDrop and tags you do not use). Every work file then also lives somewhere else: code in Forgejo or GitHub, papers in Zotero (zotero.org and the Tiny), notes on every device. The Mac stays easy to replace.
+No year subfolders: names that start with the date already sort by year. Add one only when a folder passes about a hundred files. A finished project moves whole to `90-archive/`, under its own name.
 
-**The external SSD** goes to Linux and Windows too, so it needs **exFAT**, the one format all three read and write. exFAT has no encryption, so the private part lives inside a **Cryptomator** vault: a folder of encrypted files on the SSD that Cryptomator opens as a drive, on macOS, Linux and Windows alike.
+Drag these into Finder's sidebar (Finder › Settings › Sidebar: untick Recents, AirDrop and tags you do not use). Every work file also lives somewhere else: code in Forgejo or GitHub, papers in Zotero (zotero.org and the Tiny), notes on every device, administration in the vault on the SSD (below).
+
+#### Find and rename from the terminal
+
+| Command | Does |
+| --- | --- |
+| `ff edf invoice 2026` | Lists the files whose path contains every word, in `~/Documents`, `~/ai`, `~/Notes`, `~/Downloads` and the open vault; pick one with the arrows and it opens. `ff -l` only lists |
+| `fname FILE…` | Asks the date (it guesses one), the issuer, the type (`?` lists them) and the subject, shows the new name, renames after your yes. Never overwrites. `fname -s` for a file you send |
+| `namecheck DIR` | Lists the names in `DIR` that break the rule, and why. `namecheck -r` looks inside subfolders too |
+| `adminsync` | Copies `~/Documents/40-admin` into the open vault (below). `adminsync -n` shows what it would copy |
+
+`fname -s` takes your name from `FNAME_SELF`. Add one line to `~/.local/bin/private_aliases`, with your own name:
+
+```sh
+export FNAME_SELF="surname-firstname"
+```
+
+*You should see:* `namecheck ~/Downloads` lists your downloads with their faults; `fname` on one of them proposes a name like `2026-12-03_edf_invoice_electricity.pdf`.
+
+Agents follow the same rule: the `file-naming` skill (section 11) gives it to Claude Code and OpenCode, and they never read the files in `40-admin`.
+
+#### Zotero names its own PDFs
+
+Settings › General › *Customize Filename Format*, then paste:
+
+```text
+{{ year suffix="_" }}{{ authors max="1" name="family" case="hyphen" suffix="_" }}{{ title truncate="60" case="hyphen" }}
+```
+
+New attachments are then named `2023_lee_the-first-room-temperature-ambient-pressure.pdf`. Existing ones change only when you ask Zotero to rename them (right-click › *Rename File from Parent Metadata*). The citation key stays Better BibTeX's.
+
+#### The external SSD
+
+It goes to Linux and Windows too, so it needs **exFAT**, the one format all three read and write. exFAT has no encryption, so the private part lives inside a **Cryptomator** vault: a folder of encrypted files on the SSD that Cryptomator opens as a drive, on macOS, Linux and Windows alike.
 
 1. **Format** (this erases the SSD): Disk Utility › View › **Show All Devices**, select the SSD's top line (the physical disk, not the volume below it), *Erase*: Name `Personal`, Format **ExFAT**, Scheme **GUID Partition Map**.
-2. **Optional, if the SSD is 2 TB or more:** click *Partition* instead and make two parts: `Personal` (ExFAT) and `TimeMachine` (APFS, about twice the space you use on the Mac). Then System Settings › General › Time Machine › *Add Backup Disk* › `TimeMachine`, with **Encrypt Backup** ticked. The Mac's work then exists twice; your personal files still once (see below).
+2. **Optional, if the SSD is 2 TB or more:** click *Partition* instead and make two parts: `Personal` (ExFAT) and `TimeMachine` (APFS, about twice the space you use on the Mac). Then System Settings › General › Time Machine › *Add Backup Disk* › `TimeMachine`, with **Encrypt Backup** ticked. The Mac's work then exists twice.
 3. **Create the vault:** open Cryptomator, *Add* › *Create New Vault*, name it `Vault`, store it on `Personal`, choose a long password and put it in Proton Pass, and **save the recovery key** it shows (in the emergency kit, on paper). In Cryptomator's Settings › Virtual Drive, choose **FUSE-T** (installed by the Brewfile).
 4. **Layout:**
 
 ```text
 /Volumes/Personal/
-   Vault/        Cryptomator vault: ID scans, taxes, bank, health, contracts
-   Photos/       plain folders by year: 2026/2026-12-02 Lyon/
-   Documents/    personal papers that are not sensitive
-   Media/        music, films
-   Archive/      old laptops' contents, read-only
-   _inbox/       to sort
+   Vault/        the Cryptomator vault; unlocked, it opens as a drive:
+                    40-admin/   the second copy of ~/Documents/40-admin (adminsync)
+                    private/    anything else private
+   photos/       plain folders by year: 2026/2026-12-02_lyon/
+   documents/    personal papers that are not sensitive
+   media/        music, films
+   archive/      old laptops' contents, read-only
+   inbox/        to sort
 ```
 
-**Four things to know about exFAT.** Always eject before unplugging (it has no journal, so a pulled cable can corrupt it). macOS leaves `._name` companion files on it, invisible on the Mac but visible on Linux and Windows: `dot_clean -m /Volumes/Personal` merges them away. The Photos *app* cannot keep a library on exFAT, so photos stay plain folders, which every system can read. And the SSD is the **only copy** of what is on it: until the NAS exists, copy it to a second drive now and then; on NAS day it gets a nightly backup like the rest.
+**Your administration exists twice.** New documents go into `~/Documents/40-admin` on the Mac (FileVault encrypts it). With the vault unlocked, `adminsync` copies anything new or changed into the vault's `40-admin`. It never deletes there: a file you delete on the Mac stays in the vault until you delete it there yourself, so a mistake on the Mac cannot reach the copy. `adminsync` expects the unlocked vault at `/Volumes/Vault`; if Cryptomator shows another place (its *Reveal Drive* button opens it), add `export ADMIN_VAULT_DIR="/that/place/40-admin"` to `private_aliases`.
 
-**Downloads stay clean** because every browser asks where to save. For what still lands there: View › Sort By › *Date Added*, and empty the folder during the monthly routine.
+*You should see:* with the vault unlocked, `adminsync -n` lists the files it would copy, then `adminsync` copies them.
+
+**Four things to know about exFAT.** Always eject before unplugging (it has no journal, so a pulled cable can corrupt it). macOS leaves `._name` companion files on it, invisible on the Mac but visible on Linux and Windows: `dot_clean -m /Volumes/Personal` merges them away. The Photos *app* cannot keep a library on exFAT, so photos stay plain folders, which every system can read. And apart from the administration, the SSD is the **only copy** of what is on it: until the NAS exists, copy it to a second drive now and then; on NAS day it gets a nightly backup like the rest.
+
+**Downloads stay clean** because every browser asks where to save. For what still lands there: `namecheck ~/Downloads`, then `fname` on what you keep and the Bin for the rest, during the monthly routine.
 
 ### 10. Languages: one manager per language, versions per project
 

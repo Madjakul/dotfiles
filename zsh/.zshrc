@@ -230,6 +230,10 @@ export PIP_CACHE_DIR="${PIP_CACHE_DIR:-$HOME/.cache/pip}"
 # Run before apt upgrades when /boot fills up
 (( IS_MAC )) || alias boot-cleanup="sudo bash $HOME/dotfiles/scripts/boot-cleanup.sh"
 
+# ====== Files: one naming rule ======
+# ff (find), fname (rename), namecheck, adminsync: new-config.md, section 9.
+[[ -r ~/.config/zsh/files.zsh ]] && source ~/.config/zsh/files.zsh
+
 # ====== Homelab ======
 # Toolbox shortcuts (scrub, meta, tint, shrink, ocr, toolson) and `hl`.
 # Both only need the SSH hosts that scripts/setup-homelab.sh writes.

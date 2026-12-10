@@ -131,6 +131,8 @@ With `OBSIDIAN_VAULT` set, Neovim also loads obsidian.nvim (<kbd>Leader</kbd><kb
 
 Zinit-managed plugins (syntax highlighting, autosuggestions, fzf-tab) with conda-first workflow. Includes helpers for SSHFS mounting, GPU monitoring (`gpustat`, `nvidia-smi`), and SLURM job management (`sq`, `sgpu`, `sacct-me`).
 
+`~/.config/zsh/files.zsh` applies one file-naming rule (`DATE_issuer_type_subject.ext`, see [`new-config.md`](./new-config.md), section 9): `ff` finds a file by words in its path, `fname` renames to the rule, `namecheck` lists names that break it, `adminsync` copies `~/Documents/40-admin` into the Cryptomator vault. The document types are one list shared with the agents: [`agents/skills/file-naming/types.txt`](./agents/skills/file-naming/types.txt).
+
 **Requires:** [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide), [Miniconda](https://docs.conda.io/en/latest/miniconda.html)
 
 **Config:** [`.zshrc`](./zsh/.zshrc)

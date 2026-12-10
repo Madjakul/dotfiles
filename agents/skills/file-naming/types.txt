@@ -1,0 +1,31 @@
+# The closed list of document types, one per line: the word, then what it covers.
+# Used by the file-naming skill and by `fname` (zsh/.config/zsh/files.zsh).
+# Add a word on purpose, here, never on the fly: retrieval works only if the
+# word for a kind of document is always the same.
+amendment       a change to a contract (avenant)
+booking         a reservation: travel, hotel, venue
+certificate     a document that attests something (attestation, certificat)
+contract        a signed agreement: work, lease, insurance, phone (contrat)
+cover-letter    a letter that comes with an application
+cv              a curriculum vitae
+diploma         a degree certificate (diplome)
+expense-claim   a request for reimbursement (note de frais)
+form            a form to fill in, blank or filled (formulaire, cerfa)
+id              an identity document: passport, ID card, residence permit, licence
+invoice         a bill to pay or paid (facture)
+letter          a letter received or sent that is none of the above (courrier)
+mission-order   an authorisation to travel for work (ordre de mission)
+notes           notes, minutes of a meeting
+paper           a paper: preprint, submission, camera-ready
+payslip         a salary statement (bulletin de paie)
+poster          a conference poster
+quote           a price offer before buying (devis)
+receipt         a proof of payment (recu, quittance)
+report          a report: activity, progress, evaluation, thesis committee
+review          a peer review written or received
+slides          a presentation
+statement       a periodic account statement: bank, insurance, pension (releve)
+tax-notice      a tax assessment sent by the administration (avis d'imposition)
+tax-return      a tax declaration you file (declaration de revenus)
+ticket          a transport or event ticket
+transcript      a list of grades (releve de notes)

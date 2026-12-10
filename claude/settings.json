@@ -12,7 +12,8 @@
       "Read(~/.local/bin/private_aliases)",
       "Read(~/.git-credentials)",
       "Read(~/.netrc)",
-      "Read(**/.env)"
+      "Read(**/.env)",
+      "Read(~/Documents/40-admin/**)"
     ]
   }
 }
