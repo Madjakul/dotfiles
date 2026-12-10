@@ -72,6 +72,16 @@ Everywhere in this page, **<kbd>Ctrl</kbd> means the key labelled Caps Lock.**
 
 **Input source.** Keep *French*: it matches what is printed on the keys. If your fingers know the Linux AZERTY placement of `{ } [ ] | \ ~` (with AltGr), add *French – PC* (Keyboard › Text Input › Edit… › **+**): the right <kbd>Option</kbd> key then behaves as AltGr, at the cost of a few symbols no longer matching the keycaps. Switch between the two from the input menu in the menu bar, or set Keyboard › *Press 🌐 key to* › *Change Input Source*.
 
+**Typing what is not printed.** Accents are *dead keys*: they wait for the next letter (`^` then `e` gives `ê`). For the accent alone, press it and then <kbd>Space</kbd>.
+
+| Character | French (Mac keyboard) | French – PC (PC keyboard, AltGr) |
+| --- | --- | --- |
+| `~` | <kbd>Option</kbd>+<kbd>N</kbd>, then <kbd>Space</kbd> | AltGr+<kbd>é 2</kbd>, then <kbd>Space</kbd> |
+| `@` | the key left of <kbd>&amp; 1</kbd> (printed `@ #`) | AltGr+<kbd>à 0</kbd> |
+| `^` `¨` `` ` `` | the `^` key (<kbd>Shift</kbd> for `¨`), the `` ` `` key left of Return; then <kbd>Space</kbd> | AltGr+<kbd>è 7</kbd> for `` ` ``, then <kbd>Space</kbd> |
+
+**In Ghostty, use the right <kbd>Option</kbd> (or AltGr) for characters.** The left one is Alt for the shell (`macos-option-as-alt = left`, section 4), so left <kbd>Option</kbd>+<kbd>N</kbd> sends Alt+N, not `~`. If a tilde is ever out of reach, `$HOME` works wherever `~` means your home folder.
+
 **An external PC keyboard** (Ctrl, Windows, Alt on the left of the space bar, AltGr on the right). Don't use System Settings' *Option key* and *Command key* settings for it: they change **both** Alt keys, so AltGr becomes <kbd>Cmd</kbd> and stops typing `~` and `@`. A script does it per side instead, for every non-Apple keyboard you plug in: Caps Lock ⇄ left Control, left Alt ⇄ Windows (so <kbd>Cmd</kbd> sits next to the space bar, as on a Mac), and AltGr untouched.
 
 1. In Modifier Keys, select the PC keyboard and click **Restore Defaults**, so the script is the only thing changing its keys.
@@ -186,6 +196,18 @@ macOS's own <kbd>Cmd</kbd>+<kbd>Tab</kbd> lists every running app. AltTab replac
 
 *You should see:* <kbd>Cmd</kbd>+<kbd>Tab</kbd> on desktop 4 lists only Ghostty and Firefox, and the Apple switcher never appears.
 
+#### Mouse side buttons (optional)
+
+Firefox and Helium understand a mouse's back/forward side buttons; Safari, Finder and Mail don't. **LinearMouse** (in `Brewfile.extras`) turns them into the trackpad's swipe, which every app understands.
+
+1. `brew install --cask linearmouse`, open it, allow it under Privacy & Security › **Accessibility**.
+2. In LinearMouse, select the mouse › **Buttons** › **Universal back and forward**: on. Under **Scrolling**, check that it kept macOS's scrolling if you prefer it.
+3. Add it to *Open at Login* (step 4 above).
+
+Don't run it alongside the mouse maker's app (Logitech G HUB or Options+): use one or the other.
+
+*You should see:* the back button going back in Safari and in a Finder window.
+
 #### The keys
 
 <kbd>Ctrl</kbd>+<kbd>Option</kbd> acts on windows, adding <kbd>Shift</kbd> sends the window somewhere, and <kbd>Ctrl</kbd>+<kbd>Shift</kbd> with an arrow is your Ubuntu "move" habit. The same table heads `amethyst.yml`.
@@ -214,8 +236,15 @@ With the mouse: drop a window on another to swap them, and drag the edge between
 
 **Two screens.** Arrange them in System Settings › Displays (drag the rectangles to match your desk). Each screen has its own desktops ("Displays have separate Spaces", which `macos-defaults.sh` turns on) and its own layout: press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> on the MacBook's screen to keep one big window there while the external screen stays in Tall. Amethyst remembers each choice. Your five desktops stay on the MacBook's screen; open Mission Control on the external screen to add desktops there.
 
+**Lid closed, on an external screen.** It needs the charger (or a screen that powers the Mac over USB-C) and an external keyboard and mouse; on battery alone, closing the lid puts the Mac to sleep. The MacBook's desktops then move to the external screen: same five desktops, same app assignments, same keys, and Amethyst re-tiles everything to the larger size. A new keyboard needs its Caps Lock setting (section 1; for a PC keyboard, the script there).
+
+**One window big for a moment.** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> switches the screen to Fullscreen: the focused window fills it, the others wait behind (<kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>J</kbd>/<kbd>K</kbd> flips between them). Press it again for the columns back. <kbd>Cmd</kbd>+<kbd>M</kbd> on a window also works: Amethyst re-tiles without it.
+
+**Apps with a minimum size.** Some apps refuse to get smaller than a given size, and no window manager can go below it. Zotero's main window is taller than half the laptop's screen, so in the right-hand stack it spills over its neighbour. Make it the big window instead (click it, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd>), or use Fullscreen on desktop 3 when reading.
+
 **When something looks wrong.**
 
+- A window ignores Amethyst entirely (other windows move around it, the layout keys skip it): quit that app with <kbd>Cmd</kbd>+<kbd>Q</kbd> and open it again. This happens to a window that opened before Amethyst was ready, at login for instance (Ghostty did).
 - A window does not tile: it floats. Small windows and dialogs float by design, so do the apps in the file's `floating:` list (System Settings, Calculator, Archive Utility, Proton Pass, Cryptomator). <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>F</kbd> tiles it.
 - A change to `amethyst.yml` does not show after <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>: quit Amethyst, run `defaults delete com.amethyst.Amethyst`, open it again. Its settings window would otherwise keep older values.
 - Prefer <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> to the green button's fullscreen: the green button gives the app a desktop of its own, outside your five.

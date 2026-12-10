@@ -249,8 +249,8 @@ By hand (the script cannot do these for you):
 EOF
 for t in ${todo[@]+"${todo[@]}"}; do printf '  - %s\n' "$t"; done
 cat <<EOF
-  - Firefox: Settings > Privacy & Security > DNS over HTTPS > Manage Exceptions,
-    add $HOMELAB_DOMAIN (otherwise Firefox asks Cloudflare, which only knows auth.$HOMELAB_DOMAIN).
+  - Firefox: run scripts/setup-firefox.sh (it makes Firefox use the system DNS, so your
+    names resolve). Without it: Settings > Privacy & Security > DNS over HTTPS > Off.
   - Zotero: Settings > Sync > File Syncing: WebDAV, https://dav.$HOMELAB_DOMAIN, user zotero.
   - Obsidian: open the vault folder, then Self-hosted LiveSync > "Use a Setup URI".
     Add  export OBSIDIAN_VAULT="\$HOME/path/to/vault"  to ~/.local/bin/private_aliases for Neovim.
