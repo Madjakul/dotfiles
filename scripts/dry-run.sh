@@ -273,6 +273,11 @@ if [[ "$(uname)" == "Darwin" ]]; then
     fi
     check_symlink "$HOME/.agents/AGENTS.md" "Shared agent instructions (scripts/setup-agents.sh)"
     check_symlink "$HOME/.claude/skills/file-naming" "file-naming skill for Claude Code"
+    check_cmd rtk
+    check_cmd ccusage
+    if command -v rtk &>/dev/null && ! rtk gain --help &>/dev/null; then
+        fail "rtk is not Rust Token Killer (another project uses the name): brew install rtk"
+    fi
     if command -v opencode &>/dev/null; then
         check_symlink "$HOME/.config/opencode/AGENTS.md" "OpenCode instructions"
         check_file "$HOME/.config/opencode/opencode.jsonc" "OpenCode settings (scripts/setup-agents.sh)"

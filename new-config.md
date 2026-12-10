@@ -115,7 +115,7 @@ It takes 30 to 50 minutes and asks for attention four times: the Xcode tools dia
 6. **Rust and Oh My Zsh** through their official installers.
 7. **Links.** `scripts/stow-all.sh` links every configuration. Anything already in the way is moved to `~/.dotfiles-backup/<date>/`, never deleted.
 8. **mise** installs Node (LTS, which Neovim's Copilot and Mason need) and Ruby.
-9. **Claude Code** through Anthropic's installer, which keeps it up to date; `scripts/setup-claude.sh` writes its settings and `scripts/setup-agents.sh` links the instructions and skills every agent shares (section 11).
+9. **Claude Code** through Anthropic's installer, which keeps it up to date; `scripts/setup-claude.sh` writes its settings, `scripts/setup-agents.sh` links the instructions and skills every agent shares, and `scripts/setup-rtk.sh` sets up rtk (section 11).
 10. **Neovim** installs its plugins and parsers headless.
 11. **macOS settings:** `scripts/macos-defaults.sh` applies about thirty settings, one commented line each: key repeat, Finder, Dock, screenshots, Save dialogs always open full size, the firewall in stealth mode, and Touch ID for `sudo`. Run it with `-n` to read them first.
 
@@ -634,6 +634,34 @@ Four habits keep several models from confusing each other:
 
 Claude stays in Claude Code. Through OpenRouter, Claude would be billed per token at API prices, and Anthropic does not allow its subscription in other programs.
 
+#### Fewer tokens
+
+What an agent reads costs tokens: on your subscription they eat into the usage limits, through OpenRouter they are billed. Three things help, in this order.
+
+**Habits, which matter most.**
+
+- `/clear` between unrelated tasks: a session resends everything it has read so far with every request.
+- Keep `AGENTS.md` files short: they are sent with every request of every session. Put long procedures into skills, which cost only their description until used.
+- Few MCP servers: each one's tool descriptions are sent with every request.
+- `/context` in Claude Code shows what fills the window.
+
+**rtk** sits in front of the shell commands an agent runs and shortens their output before the model reads it: `git status` becomes `rtk git status`, which prints the same facts in fewer lines (its authors measure 60 to 90 % less shell output; file reads are not affected). It comes from Homebrew's main repository, built from its published source. `scripts/setup-rtk.sh` (run by the installer) sets it up:
+
+- **Telemetry off**, and its question answered in advance (`agents/rtk-config.toml`).
+- **A shorter memory of full outputs.** When rtk shortens an output, it keeps the full one in a local database so the agent can ask for it back. A command that prints a secret leaves it there, so it is kept 7 days instead of 30.
+- **No proxy, no pipeline.** `rtk init` can offer to route Claude Code's traffic through its own proxy, or to send big files to another company's model; the script declines both in advance. Never add a *pipeline* later without reading it: a pipeline can send what your agent reads to another model.
+- **Pinned in Homebrew.** rtk sees and rewrites every command your agents run, so `brew upgrade` leaves it alone; you update it on purpose (monthly routine).
+
+```sh
+bash ~/dotfiles/scripts/setup-rtk.sh -n
+bash ~/dotfiles/scripts/setup-rtk.sh
+rtk init --show
+```
+
+*You should see:* `added` for the config, then rtk's own report naming `~/.claude/settings.json`, `RTK.md` and the OpenCode plugin. Restart Claude Code and OpenCode. After a day of work, `rtk gain` shows what it saved (an estimate: rtk counts 4 bytes per token).
+
+**Measure before changing anything else.** `ccusage daily` and `ccusage session` show Claude Code's tokens per day and per session, read from the transcripts on the Mac; OpenRouter's *Activity* page shows OpenCode's. Leave Claude Code's own output limits at their defaults: cutting them hides error messages from the model, and rtk already trims.
+
 **`llm`** (Simon Willison's) asks any model a question from the shell and logs every exchange in a SQLite database you can search: `llm logs -q "contrastive"`. Install it the conda way, in its own environment:
 
 ```sh
@@ -904,15 +932,19 @@ To find anything else: `brew search name`, then `brew install --cask name` for a
 Do this alongside the homelab's monthly routine:
 
 ```sh
-brew update && brew upgrade               # every tool and app Homebrew owns
-brew bundle cleanup --file ~/dotfiles/Brewfile   # lists what is installed but not in the Brewfile
-brew cleanup                              # old versions and caches
-mise up                                   # Node, Ruby... within the versions you asked for
+brew update && brew upgrade
+brew bundle cleanup --file ~/dotfiles/Brewfile
+brew cleanup
+mise up
+brew outdated rtk
 rustup update
-conda update -n base conda                # conda itself
-conda env list                            # remove dead projects: crm NAME
-nvim                                      # then :Lazy sync and :Mason
-softwareupdate -l                         # macOS updates
+conda update -n base conda
+conda env list
+softwareupdate -l
 ```
+
+Line by line: every tool and app Homebrew owns; what is installed but not in the Brewfile (a list, nothing removed); old versions and caches; Node, Ruby and the rest within the versions you asked for; whether rtk has a new version (below); Rust; conda itself; your environments, to remove dead projects with `crm NAME`; pending macOS updates. Then open `nvim` and run `:Lazy sync` and `:Mason`.
+
+rtk is pinned (section 11): when `brew outdated rtk` lists a new version, read its release notes on GitHub, then `brew unpin rtk && brew upgrade rtk && brew pin rtk`.
 
 Ghostty, Firefox, Helium, Zotero, Obsidian, Spotify and Claude Code update themselves. `brew bundle cleanup` is the habit that keeps the Mac clean: anything not in a Brewfile is something you installed once and forgot. Either add it to a Brewfile or remove it with `brew uninstall`.

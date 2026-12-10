@@ -197,6 +197,9 @@ else
 fi
 bash "$DOTFILES/scripts/setup-claude.sh" || warn_msg "scripts/setup-claude.sh failed"
 bash "$DOTFILES/scripts/setup-agents.sh" || warn_msg "scripts/setup-agents.sh reported a problem (run it again to read it)"
+if command -v rtk &>/dev/null; then
+    bash "$DOTFILES/scripts/setup-rtk.sh" </dev/null || warn_msg "scripts/setup-rtk.sh failed; run it again"
+fi
 
 
 # ══════════════════════════════════════════════════════════════

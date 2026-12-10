@@ -147,6 +147,7 @@ Zinit-managed plugins (syntax highlighting, autosuggestions, fzf-tab) with conda
 | `scripts/setup-keyboard-remap.sh` | macOS: PC keyboards get Caps Lock ⇄ Control and left Alt ⇄ Windows, AltGr untouched (login agent running `keyboard-remap.sh`) |
 | `scripts/setup-claude.sh` | Claude Code's `~/.claude/settings.json` and `CLAUDE.md` from `claude/` (merged; your own edits are never overwritten) |
 | `scripts/setup-agents.sh` | One set of instructions (`agents/AGENTS.md`) and skills (`agents/skills/`, plus your private repository) for Claude Code, OpenCode and Codex (`-n` to preview) |
+| `scripts/setup-rtk.sh` | rtk (shorter command output for agents): telemetry off, short recall store, hooks for Claude Code and OpenCode, pinned in Homebrew |
 | `scripts/aiproj.sh` | `aiproj TOPIC`: a project folder in `~/ai` with shared memory, used the same way by every model |
 | `scripts/new-device-keys.sh` | Give a new laptop its own homelab SSH keys |
 | `scripts/authorize-device.sh` | On a laptop the servers accept: authorize a new laptop's keys on the Pi and the Tiny |

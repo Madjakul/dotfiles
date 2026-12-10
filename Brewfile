@@ -67,6 +67,8 @@ cask "spotify"
 # ====== Agents ======
 # Claude Code comes from Anthropic's installer (it updates itself), not from here.
 brew "opencode"       # terminal agent for every non-Claude model, through OpenRouter (new-config.md, section 11)
+brew "rtk"            # shortens the output of the shell commands agents run; set up by scripts/setup-rtk.sh
+brew "ccusage"        # Claude Code's token use per day and per session, from the local transcripts
 
 # ====== Cluster mounts (sshfs) ======
 # FUSE-T: FUSE without a kernel extension, so no trip to Recovery mode.

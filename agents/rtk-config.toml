@@ -1,0 +1,26 @@
+# agents/rtk-config.toml: rtk's settings (written for rtk 1.3).
+# Copied by scripts/setup-rtk.sh, only if you have none, to
+#   macOS   ~/Library/Application Support/rtk/config.toml
+#   Linux   ~/.config/rtk/config.toml
+# A copy, not a link: rtk rewrites this file itself (rtk config ..., rtk telemetry ...).
+
+[telemetry]
+# No daily ping to RTK AI Labs. Saying "no" here in advance also skips the question
+# that `rtk init` would otherwise ask.
+enabled = false
+consent_given = false
+
+[retriever]
+# When rtk shortens a command's output, it keeps the full output in a local database so
+# the agent can ask for it back (`rtk recall`). That output can contain a secret a command
+# printed: keep it one week, and 100 outputs at most (defaults: 30 days, 200).
+mode = "sqlite"
+retention_days = 7
+max_entries = 100
+
+[display]
+colors = true
+emoji = true
+max_width = 120
+# No advert for the paid version under `rtk gain`.
+pro_hint = false
