@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2088  # "~/..." in messages is meant to be shown as typed
 # scripts/setup-claude.sh: Claude Code's user settings and global instructions.
 #
 #   bash scripts/setup-claude.sh -n    show what it would do, change nothing
@@ -9,7 +10,11 @@
 #   ~/.claude/settings.json     created from claude/settings.json; if you already have
 #                               one, the repository's keys are ADDED to it (yours win,
 #                               deny rules are merged), and the old file is kept as .bak
-#   ~/.claude/CLAUDE.md         copied from claude/CLAUDE.md only if you have none
+#   ~/.claude/CLAUDE.md         copied from claude/CLAUDE.md if you have none, or if yours
+#                               is an earlier version shipped by this repository (kept as
+#                               .bak); a file you edited is left alone. It imports the
+#                               instructions all agents share, ~/.agents/AGENTS.md
+#                               (scripts/setup-agents.sh links it)
 #
 # Why copies and not links (unlike the rest of the dotfiles): Claude Code writes
 # these files itself (/config, /model, "don't ask again" answers). A link would put
@@ -55,11 +60,35 @@ else
 fi
 
 # CLAUDE.md
+# A line `@RTK.md` is rtk's (rtk init -g adds it): it is ignored when comparing, and kept.
+without_rtk() { grep -v -x '@RTK.md' "$@" || true; }
+
+# True when FILE is, apart from rtk's line, a version of claude/CLAUDE.md that this
+# repository once shipped: then it holds nothing of yours and can be updated.
+is_shipped_version() {
+    local mine commit
+    command -v git &>/dev/null && [[ -d "$DOTFILES/.git" ]] || return 1
+    mine="$(without_rtk "$1")"
+    for commit in $(git -C "$DOTFILES" log --format=%H -- claude/CLAUDE.md); do
+        if [[ "$(git -C "$DOTFILES" show "$commit:claude/CLAUDE.md" 2>/dev/null | without_rtk)" == "$mine" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 if [[ ! -f "$DST/CLAUDE.md" ]]; then
     [[ $dry -eq 1 ]] || install -m 600 "$SRC/CLAUDE.md" "$DST/CLAUDE.md"
     say added "~/.claude/CLAUDE.md"
-elif cmp -s "$SRC/CLAUDE.md" "$DST/CLAUDE.md"; then
+elif [[ "$(without_rtk "$SRC/CLAUDE.md")" == "$(without_rtk "$DST/CLAUDE.md")" ]]; then
     say ok "~/.claude/CLAUDE.md"
+elif is_shipped_version "$DST/CLAUDE.md"; then
+    say updated "~/.claude/CLAUDE.md (it was an earlier version from the repository; previous copy: CLAUDE.md.bak)"
+    if [[ $dry -eq 0 ]]; then
+        cp -p "$DST/CLAUDE.md" "$DST/CLAUDE.md.bak"
+        cat "$SRC/CLAUDE.md" > "$DST/CLAUDE.md"
+        if grep -q -x '@RTK.md' "$DST/CLAUDE.md.bak"; then printf '@RTK.md\n' >> "$DST/CLAUDE.md"; fi
+    fi
 else
     say kept "~/.claude/CLAUDE.md is yours (compare: diff ~/.claude/CLAUDE.md $SRC/CLAUDE.md)"
 fi

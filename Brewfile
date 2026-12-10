@@ -64,6 +64,10 @@ cask "proton-pass"    # passwords, passkeys, TOTP codes, and a copy of your SSH 
 cask "cryptomator"    # encrypted vault on the personal SSD, readable on Linux and Windows too
 cask "spotify"
 
+# ====== Agents ======
+# Claude Code comes from Anthropic's installer (it updates itself), not from here.
+brew "opencode"       # terminal agent for every non-Claude model, through OpenRouter (new-config.md, section 11)
+
 # ====== Cluster mounts (sshfs) ======
 # FUSE-T: FUSE without a kernel extension, so no trip to Recovery mode.
 # Free for non-commercial use (its licence); third-party tap, trusted by name.

@@ -21,7 +21,6 @@ cask "skim"             # PDF viewer that reloads on recompile and supports Sync
 
 # ====== AI ======
 # cask "claude"         # the Claude desktop app (chat, Projects); Claude Code is installed separately
-# brew "opencode"       # a terminal coding agent for other providers (Mistral, OpenAI, local models)
 
 # ====== Development ======
 cask "orbstack"         # Docker and Linux VMs, lighter than Docker Desktop

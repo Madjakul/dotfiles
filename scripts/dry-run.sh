@@ -266,6 +266,17 @@ if [[ "$(uname)" == "Darwin" ]]; then
     echo "=== macOS extras ==="
     check_cmd claude
     check_file "$HOME/.claude/settings.json" "Claude Code settings (scripts/setup-claude.sh)"
+    if grep -q -x '@~/.agents/AGENTS.md' "$HOME/.claude/CLAUDE.md" 2>/dev/null; then
+        pass "~/.claude/CLAUDE.md imports the shared instructions"
+    else
+        warn "~/.claude/CLAUDE.md does not import ~/.agents/AGENTS.md (bash scripts/setup-claude.sh)"
+    fi
+    check_symlink "$HOME/.agents/AGENTS.md" "Shared agent instructions (scripts/setup-agents.sh)"
+    check_symlink "$HOME/.claude/skills/file-naming" "file-naming skill for Claude Code"
+    if command -v opencode &>/dev/null; then
+        check_symlink "$HOME/.config/opencode/AGENTS.md" "OpenCode instructions"
+        check_file "$HOME/.config/opencode/opencode.jsonc" "OpenCode settings (scripts/setup-agents.sh)"
+    fi
     check_file /etc/pam.d/sudo_local "Touch ID for sudo (scripts/macos-defaults.sh)"
     FF_USERJS=$(ls "$HOME/Library/Application Support/Firefox/Profiles"/*/user.js 2>/dev/null | head -n 1 || true)
     if [[ -n "$FF_USERJS" ]] && head -n 1 "$FF_USERJS" | grep -q setup-firefox; then

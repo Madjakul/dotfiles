@@ -196,6 +196,7 @@ else
     success_msg "Claude Code already installed"
 fi
 bash "$DOTFILES/scripts/setup-claude.sh" || warn_msg "scripts/setup-claude.sh failed"
+bash "$DOTFILES/scripts/setup-agents.sh" || warn_msg "scripts/setup-agents.sh reported a problem (run it again to read it)"
 
 
 # ══════════════════════════════════════════════════════════════

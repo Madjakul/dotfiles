@@ -13,7 +13,8 @@
       "Read(~/.git-credentials)",
       "Read(~/.netrc)",
       "Read(**/.env)",
-      "Read(~/Documents/40-admin/**)"
+      "Read(~/Documents/40-admin/**)",
+      "Read(~/.local/share/opencode/**)"
     ]
   }
 }

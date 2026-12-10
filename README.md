@@ -34,7 +34,7 @@ bash scripts/dry-run.sh
 bash scripts/setup-homelab.sh
 ```
 
-**New machine?** [`new-config.md`](./new-config.md) walks through everything: keyboard, workspaces, browsers, files, languages, Claude in the terminal, the homelab, security, and every shortcut on one page.
+**New machine?** [`new-config.md`](./new-config.md) walks through everything: keyboard, workspaces, browsers, files, languages, agents in the terminal (Claude Code, OpenCode), the homelab, security, and every shortcut on one page.
 
 ## Manual Installation
 
@@ -145,7 +145,9 @@ Zinit-managed plugins (syntax highlighting, autosuggestions, fzf-tab) with conda
 | `scripts/macos-defaults.sh` | macOS settings, one commented line each; firewall and Touch ID for `sudo` (`-n` to preview) |
 | `scripts/setup-firefox.sh` | Copy `firefox/user.js` (hardened, low-friction) into your Firefox profile |
 | `scripts/setup-keyboard-remap.sh` | macOS: PC keyboards get Caps Lock ⇄ Control and left Alt ⇄ Windows, AltGr untouched (login agent running `keyboard-remap.sh`) |
-| `scripts/setup-claude.sh` | Claude Code's `~/.claude/settings.json` and `CLAUDE.md` from `claude/` (merged, never overwritten) |
+| `scripts/setup-claude.sh` | Claude Code's `~/.claude/settings.json` and `CLAUDE.md` from `claude/` (merged; your own edits are never overwritten) |
+| `scripts/setup-agents.sh` | One set of instructions (`agents/AGENTS.md`) and skills (`agents/skills/`, plus your private repository) for Claude Code, OpenCode and Codex (`-n` to preview) |
+| `scripts/aiproj.sh` | `aiproj TOPIC`: a project folder in `~/ai` with shared memory, used the same way by every model |
 | `scripts/new-device-keys.sh` | Give a new laptop its own homelab SSH keys |
 | `scripts/authorize-device.sh` | On a laptop the servers accept: authorize a new laptop's keys on the Pi and the Tiny |
 | `scripts/setup-homelab.sh` | SSH hosts, keys, Tailscale and DNS checks for the homelab (values in `~/.config/homelab/env`) |

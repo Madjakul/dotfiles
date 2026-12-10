@@ -11,7 +11,7 @@ This is the one page to follow when a laptop is new. It is written first for the
 A working laptop is three things stacked on top of each other, and keeping them apart is what makes a new machine take an hour instead of a week.
 
 1. **Programs.** Neovim, tmux, Ghostty, Zotero, conda. These come from a package manager (Homebrew on macOS, apt and Homebrew on Ubuntu) and are listed in files in this repository (`Brewfile`, the install scripts), so they can be reinstalled in one command.
-2. **Configuration.** How those programs behave: your `.zshrc`, `tmux.conf`, the Neovim setup, the window manager's keys. These live in this repository. The installer does not *copy* them into your home folder; it creates *links* (with a tool called GNU Stow), so `~/.zshrc` is a signpost pointing at `~/dotfiles/zsh/.zshrc`. Edit either one and you edit the same file, and `git diff` shows the change. Three exceptions are *copied* instead, because the program writes them itself: Claude Code's settings, Firefox's `user.js` and the SSH config (sections 6, 7 and 11).
+2. **Configuration.** How those programs behave: your `.zshrc`, `tmux.conf`, the Neovim setup, the window manager's keys. These live in this repository. The installer does not *copy* them into your home folder; it creates *links* (with a tool called GNU Stow), so `~/.zshrc` is a signpost pointing at `~/dotfiles/zsh/.zshrc`. Edit either one and you edit the same file, and `git diff` shows the change. Four exceptions are *copied* instead, because the program writes them itself: Claude Code's and OpenCode's settings, Firefox's `user.js` and the SSH config (sections 6, 7 and 11).
 3. **Secrets and values.** SSH keys, API keys, passwords, your server addresses. These are never in the repository. They live in a few known files:
 
 | File | What is in it | Where it comes from |
@@ -115,7 +115,7 @@ It takes 30 to 50 minutes and asks for attention four times: the Xcode tools dia
 6. **Rust and Oh My Zsh** through their official installers.
 7. **Links.** `scripts/stow-all.sh` links every configuration. Anything already in the way is moved to `~/.dotfiles-backup/<date>/`, never deleted.
 8. **mise** installs Node (LTS, which Neovim's Copilot and Mason need) and Ruby.
-9. **Claude Code** through Anthropic's installer, which keeps it up to date, and `scripts/setup-claude.sh` writes its settings (section 11).
+9. **Claude Code** through Anthropic's installer, which keeps it up to date; `scripts/setup-claude.sh` writes its settings and `scripts/setup-agents.sh` links the instructions and skills every agent shares (section 11).
 10. **Neovim** installs its plugins and parsers headless.
 11. **macOS settings:** `scripts/macos-defaults.sh` applies about thirty settings, one commented line each: key repeat, Finder, Dock, screenshots, Save dialogs always open full size, the firewall in stealth mode, and Touch ID for `sudo`. Run it with `-n` to read them first.
 
@@ -508,61 +508,142 @@ The first time you enter a cloned project that has a `mise.toml`, mise asks you 
 
 **Apple Silicon and deep learning.** No NVIDIA GPU, so no CUDA. PyTorch uses the Mac's GPU through `mps` (`torch.device("mps")` after `torch.backends.mps.is_available()`): good for debugging a training loop on a small batch; real training stays on the clusters.
 
-### 11. Claude in the terminal
+### 11. Agents in the terminal: Claude Code and OpenCode
 
-**Install and log in.** The installer already put Claude Code in `~/.local/bin/claude` with Anthropic's own installer, which updates itself. Run `claude` in any folder and log in in the browser.
+Two programs, two roles:
 
-**What is kept, and where.** Moving to the terminal does not mean nothing is retained; it depends on how you log in:
+- **Claude Code** for Claude, on your subscription. It is the program Claude is tuned for, and the subscription is by far the cheapest way to use it.
+- **OpenCode** for every other model. OpenCode is the program on your Mac (a *harness*: it gives a model your files, a shell and tools, like Claude Code does). **OpenRouter** is a service on the internet that sells access to hundreds of models from many companies (Mistral, OpenAI, Google, open-weight models…) under one key and one bill. OpenCode talks to OpenRouter; OpenRouter passes your request to the model's company.
 
-| Log in with | Used to train models? | Kept by Anthropic |
+Both read the same instructions and the same skills, and both work in the same project folders.
+
+#### Install and log in
+
+The installer puts Claude Code in `~/.local/bin/claude` with Anthropic's own installer, which updates itself, and OpenCode with Homebrew (`Brewfile`). Run `claude` in any folder and log in in the browser. OpenCode is set up in *OpenCode and OpenRouter* below.
+
+#### What is kept, and where
+
+| You use | Used to train models? | Kept by the provider |
 | --- | --- | --- |
-| Your Pro or Max subscription | Only if *Help improve Claude* is on (claude.ai › Settings › Privacy) | 30 days with it off, 5 years with it on |
-| An API key from the Console | No | 30 days |
+| Claude Code on your Pro or Max subscription | Only if *Help improve Claude* is on (claude.ai › Settings › Privacy) | 30 days with it off, 5 years with it on |
+| Claude Code with an API key from the Console | No | 30 days |
+| OpenCode through OpenRouter, *Zero Data Retention* only (set below) | No | Not stored after the answer |
 
-On the Mac, every conversation is saved in plain text under `~/.claude/projects/`, by folder. Claude Code deletes them after 30 days by default; your settings keep them a year (`cleanupPeriodDays: 365`). They contain whatever you showed Claude, so FileVault matters, and so do the deny rules below.
+On the Mac, conversations are saved in plain text: Claude Code's under `~/.claude/projects/`, by folder (your settings keep them a year, `cleanupPeriodDays: 365`); OpenCode's in its own data folder. They contain whatever you showed the model, so FileVault matters, and so do the deny rules below.
 
-**`scripts/setup-claude.sh` (run by the installer)** writes `~/.claude/settings.json` from `claude/settings.json`: transcripts kept a year, error reports and surveys off, and Claude's file tools barred from `~/.ssh`, your homelab env file, `private_aliases`, `.env` files and git credentials. It also copies `claude/CLAUDE.md` to `~/.claude/CLAUDE.md`: your standing instructions, read at the start of every session (rigor first, LaTeX for equations, one machine per command block, never touch secrets). These two are copies, not links, because Claude Code writes to them itself.
+**`scripts/setup-claude.sh` (run by the installer)** writes `~/.claude/settings.json` from `claude/settings.json`: transcripts kept a year, error reports and surveys off, and Claude's file tools barred from `~/.ssh`, your homelab env file, `private_aliases`, `.env` files, git credentials, OpenCode's data and `~/Documents/40-admin`. It also writes `~/.claude/CLAUDE.md`, which imports the instructions every agent shares. These two are copies, not links, because Claude Code writes to them itself. OpenCode gets the same deny rules from `agents/opencode.jsonc`, plus a question before any shell command that names those places (file rules cannot stop a `cat`).
 
-**Organising conversations: one folder per topic.** Claude Code groups sessions by the folder you start it in, and reads a `CLAUDE.md` found there. That gives you the equivalent of claude.ai's Projects:
+#### One set of instructions and skills for every agent
 
-```sh
-mkdir -p ~/claude/homelab && cd ~/claude/homelab
-nvim CLAUDE.md               # what this topic is, decisions taken, where the files are
-claude -n bundle-v5          # start a session with a name you will recognise
+**`scripts/setup-agents.sh` (run by the installer, safe to run again)** links:
+
+```text
+~/.agents/AGENTS.md            -> dotfiles/agents/AGENTS.md         the shared instructions
+~/.agents/skills/<name>        -> each skill, public or private      read by OpenCode and Codex
+~/.claude/skills/<name>        -> the same skills                     read by Claude Code
+~/.config/opencode/AGENTS.md   -> ~/.agents/AGENTS.md
+~/.codex/AGENTS.md             -> ~/.agents/AGENTS.md                 only if Codex is installed
 ```
 
-| To | Do |
+`agents/AGENTS.md` is what every model reads at the start of every session: who you are, how to answer, the file rule, the project rules, what never to touch. It is sent with every request, so keep it short. Edit it in the repository: every agent sees the change at its next session.
+
+**Skills** follow the Agent Skills format, which Claude Code, OpenCode, Codex and Hermes all read: a folder whose `SKILL.md` starts with a `name` (equal to the folder's name: lowercase letters, digits, single hyphens) and a `description` that says what it does and when to use it. Only the description is loaded until a task needs the skill, so skills cost little. They live in two places:
+
+| Where | What |
+| --- | --- |
+| `dotfiles/agents/skills/` (public) | Skills that say nothing about you: `file-naming` |
+| `~/code/agent-skills/skills/` (private) | Your voice, your rebuttal method, anything about your work or people |
+
+The private repository lives on Forgejo, and your clone in `~/code/agent-skills` is a complete copy with its whole history: the agents read the clone, so they keep working when the Tiny or Tailscale is down, and `git push` sends your changes once it is back. Create it once:
+
+1. In Forgejo, **+** › *New Repository*: name `agent-skills`, **private**, nothing else ticked.
+2. On the Mac:
+
+   ```sh
+   git clone https://git.<domain>/<you>/agent-skills.git ~/code/agent-skills
+   mkdir -p ~/code/agent-skills/skills
+   ```
+
+3. Copy into `~/code/agent-skills/skills/` the folder of each skill you uploaded to claude.ai (one folder per skill, each with its `SKILL.md`), then:
+
+   ```sh
+   cd ~/code/agent-skills && git add -A && git commit -m "skills from claude.ai" && git push
+   bash ~/dotfiles/scripts/setup-agents.sh
+   ```
+
+*You should see:* one `linked` line per skill, for `~/.agents/skills` and for `~/.claude/skills`. Ask Claude Code *which skills do you have?* in a new session: it names them.
+
+On a new Mac, the same `git clone` line, then `setup-agents.sh`. Skills enabled on your claude.ai account also reach Claude Code when you are signed in with it; the private repository is what makes them available to the other models too.
+
+**Someone else's skill** is instructions your agent will obey and, often, scripts it will run on your Mac. Read the whole folder first, then copy it into your private repository: never install one straight into `~/.agents/skills` (`npx skills add` does exactly that).
+
+**The trap.** Claude Code reads a folder's `AGENTS.md` only when there is **no** `CLAUDE.md` or `CLAUDE.local.md` in that folder or above it. So project folders and repositories have an `AGENTS.md` and nothing else; `namecheck` and `aiproj` warn when a `CLAUDE.md` sits beside one. Your `~/.claude/CLAUDE.md` does not count.
+
+#### Projects: one folder per topic, shared by every model
+
+A session belongs to the folder you start it in, and the folder's `AGENTS.md` says what it is about. That is the terminal's version of claude.ai's Projects, and it works the same for every model:
+
+```sh
+aiproj homelab
+```
+
+creates:
+
+```text
+~/ai/homelab/
+   AGENTS.md          you write it: goal, context, allowed providers
+   memory/
+      MEMORY.md       a short index every model reads first
+      decisions.md    one line per decision: date, model, decision
+      claude/         Claude Code's own notes (its auto memory, moved here)
+   inputs/            what you give the agents
+   outputs/           what they give you
+   sessions/          conversations worth keeping, exported
+   .git/              local history, never pushed
+```
+
+*You should see:* a list of `added` lines, then `Next: write the goal in ~/ai/homelab/AGENTS.md`.
+
+Four habits keep several models from confusing each other:
+
+1. **Write `AGENTS.md` yourself.** Agents propose changes to it; they do not make them.
+2. **Look at what they wrote.** After a session, `git -C ~/ai/homelab diff` shows every line an agent added to `memory/`; `git -C ~/ai/homelab commit -am "what was decided"` keeps it. A wrong "fact" written by one model is otherwise trusted by the next.
+3. **Choose the model by the folder.** Whatever runs in a folder can read it. The *Allowed providers* line of `AGENTS.md` reminds you which tool to start there: a folder holding your addresses or unpublished work stays with Claude Code.
+4. **Code projects** keep their own repository: start the agent in the repository, which gets its own `AGENTS.md`.
+
+| In Claude Code, to | Do |
 | --- | --- |
 | Name the current session | `/rename backups-plan` |
 | Go back to the last session here | `claude --continue` |
 | Find any session | `claude --resume`, then type to search; <kbd>Ctrl</kbd>+<kbd>A</kbd> widens to every folder, <kbd>Ctrl</kbd>+<kbd>R</kbd> renames, <kbd>Space</kbd> previews |
 | Reopen one by name | `claude --resume backups-plan` |
 | Try another approach without losing this one | `/branch` |
-| Keep a conversation as a document | `/export ~/Notes/postdoc/claude/backups-plan.md` |
+| Keep a conversation as a document | `/export sessions/backups-plan.md` |
 
-For a code project, start Claude in the repository itself: its sessions and its own `CLAUDE.md` live there.
+#### OpenCode and OpenRouter
 
-**Skills.** The skills enabled on your claude.ai account (your writing styles, the rebuttal skill) are downloaded automatically into `~/.claude/skills/synced/` when you log in with the same account; they are read-only there. Skills you write for the terminal go in `~/.claude/skills/NAME/SKILL.md`. Keep those in a private Forgejo repository rather than in these public dotfiles, with the synced folder left out:
+1. **An OpenRouter account** at openrouter.ai. Then, in its settings:
+   - *Privacy*: allow **Zero Data Retention** endpoints only. Requests then go only to providers that keep nothing after answering, and fail rather than fall back to one that does.
+   - *Credits*: buy a small amount (OpenRouter adds a 5.5 % fee to each purchase; the models cost what their companies charge).
+   - *Keys*: create a key named after this Mac, with a **credit limit**. Copy it once; it is not shown again.
+2. **Give the key to OpenCode, once.** Start `opencode` in any folder, type `/connect`, choose *OpenRouter*, paste the key. OpenCode stores it itself. Never put the key in a file of this repository or in a `settings.json`.
+3. **Choose a model:** `/models`. Model names look like `openrouter/mistralai/…`.
+4. **Work in a project folder:** `cd ~/ai/<topic> && opencode`. It reads `~/.agents/AGENTS.md`, the folder's `AGENTS.md` and the skills.
+
+*You should see:* OpenCode answering, and the request in OpenRouter's *Activity* page with a cost of a few cents at most.
+
+Claude stays in Claude Code. Through OpenRouter, Claude would be billed per token at API prices, and Anthropic does not allow its subscription in other programs.
+
+**`llm`** (Simon Willison's) asks any model a question from the shell and logs every exchange in a SQLite database you can search: `llm logs -q "contrastive"`. Install it the conda way, in its own environment:
 
 ```sh
-cd ~/.claude/skills && git init -q -b main && printf 'synced/\n' > .gitignore
-git remote add origin https://git.<domain>/<you>/claude-skills.git
-git pull origin main          # on a new Mac; on the first one, commit and push instead
+cenv llm python=3.12 -y && conda run -n llm pip install llm llm-anthropic llm-mistral llm-ollama
+ln -s ~/miniforge3/envs/llm/bin/llm ~/.local/bin/llm
+llm keys set anthropic && llm keys set mistral
+llm models
 ```
 
-**Other models.** Claude Code switches between Claude models (`/model`). For other providers:
-
-- **OpenCode** (`brew install opencode`, in `Brewfile.extras`) is an open-source terminal agent like Claude Code that works with Mistral, OpenAI, local models through Ollama, and Anthropic through an API key (not through your subscription).
-- **`llm`** (Simon Willison's) asks any model a question from the shell and logs every exchange in a SQLite database you can search: `llm logs -q "contrastive"`. Install it the conda way, in its own environment:
-
-  ```sh
-  cenv llm python=3.12 -y && conda run -n llm pip install llm llm-anthropic llm-mistral llm-ollama
-  ln -s ~/miniforge3/envs/llm/bin/llm ~/.local/bin/llm
-  llm keys set anthropic && llm keys set mistral
-  llm models                     # the names to pass with -m
-  ```
-
-  Upgrade it with `conda run -n llm pip install -U llm llm-anthropic llm-mistral llm-ollama`, which keeps the plugins.
+`llm models` lists the names to pass with `-m`. Upgrade it with `conda run -n llm pip install -U llm llm-anthropic llm-mistral llm-ollama`, which keeps the plugins.
 
 Unpublished results, papers you review and anything from your employer go to none of these.
 
@@ -610,7 +691,7 @@ Most of this is already done by the installer or by section 0. The rest:
 - [ ] **A lock you will actually use:** System Settings › Desktop & Dock › Hot Corners… › bottom right: *Lock Screen*. Or <kbd>Ctrl</kbd>+<kbd>Cmd</kbd>+<kbd>Q</kbd>.
 - [ ] **On untrusted Wi-Fi:** in the Tailscale menu, *Exit Node* › the Pi. All your traffic then leaves through home, encrypted. ProtonVPN and Tailscale both want the default route and DNS, so running both at once is unreliable; use one or the other.
 - [ ] **Bluetooth, sharing:** System Settings › General › Sharing: everything off unless you use it.
-- [ ] **Claude Code** cannot read your keys or env files (section 11).
+- [ ] **Claude Code and OpenCode** cannot read your keys, env files or `40-admin` (section 11).
 
 Lockdown Mode is for people targeted by spyware; it would break too much for no gain here.
 

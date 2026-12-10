@@ -234,6 +234,10 @@ export PIP_CACHE_DIR="${PIP_CACHE_DIR:-$HOME/.cache/pip}"
 # ff (find), fname (rename), namecheck, adminsync: new-config.md, section 9.
 [[ -r ~/.config/zsh/files.zsh ]] && source ~/.config/zsh/files.zsh
 
+# ====== Agents ======
+# aiproj TOPIC: a folder in ~/ai shared by every model (new-config.md, section 11).
+alias aiproj='bash "${DOTFILES:-$HOME/dotfiles}/scripts/aiproj.sh"'
+
 # ====== Homelab ======
 # Toolbox shortcuts (scrub, meta, tint, shrink, ocr, toolson) and `hl`.
 # Both only need the SSH hosts that scripts/setup-homelab.sh writes.
