@@ -622,15 +622,32 @@ Four habits keep several models from confusing each other:
 
 #### OpenCode and OpenRouter
 
-1. **An OpenRouter account** at openrouter.ai. Then, in its settings:
-   - *Privacy*: allow **Zero Data Retention** endpoints only. Requests then go only to providers that keep nothing after answering, and fail rather than fall back to one that does.
-   - *Credits*: buy a small amount (OpenRouter adds a 5.5 % fee to each purchase; the models cost what their companies charge).
+OpenCode uses OpenRouter only, through its **EU endpoint**, and only in folders you open to it. Everywhere else OpenRouter's address is a port of this Mac where nothing listens: a request fails at once with `ECONNREFUSED: Unable to connect` and nothing leaves the Mac.
+
+1. **An OpenRouter account** at openrouter.ai, on the **Business** plan: the EU endpoint (`eu.openrouter.ai`, requests stay in the EU or fail) is not offered on pay-as-you-go. OpenRouter adds an **8 %** fee to each credit purchase on Business, instead of 5.5 %; the models cost what their companies charge. Then, in its settings:
+   - *Privacy*: allow **Zero Data Retention** endpoints only. Requests then go only to providers that keep nothing after answering, and fail rather than fall back to one that does. OpenCode asks for it on every request too (`agents/opencode.jsonc`).
+   - *Credits*: buy a small amount.
    - *Keys*: create a key named after this Mac, with a **credit limit**. Copy it once; it is not shown again.
 2. **Give the key to OpenCode, once.** Start `opencode` in any folder, type `/connect`, choose *OpenRouter*, paste the key. OpenCode stores it itself. Never put the key in a file of this repository or in a `settings.json`.
-3. **Choose a model:** `/models`. Model names look like `openrouter/mistralai/…`.
-4. **Work in a project folder:** `cd ~/ai/<topic> && opencode`. It reads `~/.agents/AGENTS.md`, the folder's `AGENTS.md` and the skills.
+3. **Open a folder**, on the Mac. The folder must exist (`scripts/aiproj.sh`); `-n` shows what would change:
 
-*You should see:* OpenCode answering, and the request in OpenRouter's *Activity* page with a cost of a few cents at most.
+   ```sh
+   bash ~/dotfiles/scripts/setup-openrouter.sh -n investigations
+   bash ~/dotfiles/scripts/setup-openrouter.sh investigations
+   opencode service restart
+   ```
+
+   *You should see:* `added` for the two plugins, `opencode.jsonc` and the three agents, then `ok ... keeps other folders closed`. A second run says `ok` everywhere. It installs:
+   - for every folder: the plugins `searxng.ts` (web search through your SearXNG, its address read at run time from `~/.config/homelab/env`) and `guard.ts` (no web fetch to local addresses);
+   - in the folder: `opencode.jsonc`, which sets the EU endpoint, and three agents in `.opencode/agents/`. **lead** (Kimi) splits the question, sends one **scout** (DeepSeek) per sub-question, has the **critic** (GLM) check the draft, and writes the report in `outputs/`. Scouts and the critic search and read the web but cannot read your files or run commands; the lead reads the folder but has no web access and writes only in `outputs/`, `sessions/` and `memory/`. Titles and summaries use GLM Flash.
+
+   A copy you edited is never overwritten: the script says `kept` and shows the `diff` to read.
+4. **Work:** `cd ~/ai/investigations && opencode`. The `lead` agent is selected.
+5. **Close a folder again:** delete its `opencode.jsonc` and `.opencode/agents/`.
+
+*You should see:* OpenCode answering with the `lead` agent, and the requests in OpenRouter's *Activity* page with a cost of a few cents at most.
+
+Not covered: a web page whose public name points to a local address, or that redirects to one, can still be fetched. Keep personal files, unpublished work and anything from your employer out of these folders: what the agents read may end up in web searches.
 
 Claude stays in Claude Code. Through OpenRouter, Claude would be billed per token at API prices, and Anthropic does not allow its subscription in other programs.
 
