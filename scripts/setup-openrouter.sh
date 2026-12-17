@@ -9,6 +9,7 @@
 # What it installs:
 #   ~/.config/opencode/plugins/searxng.ts    web search through your SearXNG (copy)
 #   ~/.config/opencode/plugins/guard.ts      no web fetch to local addresses (copy)
+#   ~/.config/opencode/plugins/tiny.ts       doc_read and python_run, run on the Tiny (copy)
 #   ~/ai/TOPIC/opencode.jsonc                opens the folder: the EU endpoint (copy)
 #   ~/ai/TOPIC/.opencode/agents/{lead,scout,critic}.md   the three agents (copy)
 # all from dotfiles/agents/openrouter/. The folder ~/ai/TOPIC must already exist
@@ -85,7 +86,7 @@ install_copy() {
 }
 
 echo "OpenCode (every folder)"
-for p in searxng guard; do
+for p in searxng guard tiny; do
     install_copy "$SRC/plugins/$p.ts" "$HOME/.config/opencode/plugins/$p.ts"
 done
 
@@ -99,6 +100,12 @@ done
 echo
 echo "Checks"
 global="$HOME/.config/opencode/opencode.jsonc"
+# Asked of ssh itself (the settings it would use), not read from ~/.ssh.
+if grep -qx 'user agents' <<<"$(ssh -G agents-tiny 2>/dev/null)"; then
+    say ok "SSH host agents-tiny (doc_read and python_run)"
+else
+    say todo "doc_read and python_run need the SSH host agents-tiny: bash scripts/setup-homelab.sh"
+fi
 if grep -q 'folder-not-opened-to-openrouter' "$global" 2>/dev/null; then
     say ok "~/.config/opencode/opencode.jsonc keeps other folders closed"
 else

@@ -11,7 +11,7 @@
 #   ~/.config/homelab/env        created from the example on the first run, then it stops
 #   ~/.ssh, ~/.ssh/config.d      mode 700
 #   ~/.ssh/config                `Include config.d/*` as its first line
-#   ~/.ssh/config.d/homelab      Host pi, tiny, tools, tools-tiny (+ pi-ts, tiny-ts):
+#   ~/.ssh/config.d/homelab      Host pi, tiny, tools, tools-tiny, agents-tiny (+ pi-ts, tiny-ts):
 #                                only the blocks you don't have; yours are never edited
 #   ~/.ssh/config.d/00-macos     (macOS) key passphrases kept in the Keychain
 #   ~/.config/zsh/homelab*.zsh   linked from the repository (toolbox shortcuts, `hl`)
@@ -139,13 +139,14 @@ add_host pi         "$PI_HOST"   "$HOMELAB_USER" pi_ed25519    "Your login on th
 add_host tiny       "$TINY_HOST" "$HOMELAB_USER" tiny_ed25519  "Your login on the Tiny"
 add_host tools      "$PI_HOST"   tools           tools_ed25519 "The toolbox on the Pi: this key runs the tools and nothing else"
 add_host tools-tiny "$TINY_HOST" tools           tools_ed25519 "The toolbox's second copy, on the Tiny (same key)"
+add_host agents-tiny "$TINY_HOST" agents        agents_ed25519 "OpenCode's research agents: documents and sealed Python on the Tiny, nothing else"
 [[ -n "$PI_TS_NAME" ]]   && add_host pi-ts   "$PI_TS_NAME"   "$HOMELAB_USER" pi_ed25519   "The Pi through Tailscale, from any network" "$PI_HOST"
 [[ -n "$TINY_TS_NAME" ]] && add_host tiny-ts "$TINY_TS_NAME" "$HOMELAB_USER" tiny_ed25519 "The Tiny through Tailscale, from any network" "$TINY_HOST"
 
 # ── 3. Keys ────────────────────────────────────────────────────
 echo "Keys"
 missing=0
-for k in pi tiny tools; do
+for k in pi tiny tools agents; do
     f="$H/.ssh/${k}_ed25519"
     if [[ ! -f "$f" ]]; then
         say MISSING "$(tilde "$f")"
@@ -154,7 +155,7 @@ for k in pi tiny tools; do
     perm=$(stat -c '%a' "$f" 2>/dev/null || stat -f '%Lp' "$f")   # GNU first, then BSD/macOS
     if [[ "$perm" != "600" && "$perm" != "400" ]]; then
         run chmod 600 "$f"; say fixed "$(tilde "$f"): mode $perm -> 600 (ssh refuses readable keys)"
-    elif [[ "$k" != tools ]] && ssh-keygen -y -P '' -f "$f" &>/dev/null; then
+    elif [[ "$k" != tools && "$k" != agents ]] && ssh-keygen -y -P '' -f "$f" &>/dev/null; then
         say ok "$(tilde "$f") (no passphrase: ssh-keygen -p -f $(tilde "$f"))"
     else
         say ok "$(tilde "$f")"
