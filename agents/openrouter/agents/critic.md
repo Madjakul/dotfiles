@@ -8,6 +8,8 @@ permissions:
   - { action: "*", resource: "*", effect: deny }
   - { action: websearch, resource: "*", effect: allow }
   - { action: webfetch, resource: "*", effect: allow }
+  # PDFs and Office files, read on the Tiny (plugin tiny.ts): never on this computer.
+  - { action: doc_read, resource: "*", effect: allow }
   # Re-asserted after the allow above (same list as agents/opencode.jsonc): no local
   # addresses. The plugin guard.ts adds .local, .lan, .internal, .home.arpa, .ts.net.
   - { action: webfetch, resource: "http://localhost", effect: deny }
@@ -88,7 +90,7 @@ permissions:
 
 You receive claims, each with its sources. Try to refute each one.
 
-- Reopen every cited page and check that it really says what the claim says, with the stated date.
+- Reopen every cited page and check that it really says what the claim says, with the stated date. For a PDF, use `doc_read` with only the cited pages.
 - Search for contrary evidence, and for newer sources that supersede the cited ones.
 - Look for sources that copy one another: several pages repeating one origin count as one source.
 - For each claim return a verdict: supported, weakened, refuted or not checkable. Give the reason and the URLs that decide it.
