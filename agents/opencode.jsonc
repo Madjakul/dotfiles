@@ -5,6 +5,43 @@
 {
   "$schema": "https://opencode.ai/config.json",
 
+  // OpenRouter only, and closed by default: here its address is a port of this Mac where
+  // nothing listens, so in an ordinary folder every request fails at once with
+  // "ECONNREFUSED: Unable to connect" and nothing leaves the Mac (a missing key would not
+  // do: OpenCode then sends the request anyway, without the key). A folder opens itself
+  // with agents/openrouter/opencode.jsonc, which sets the EU endpoint; a project's setting
+  // overrides this one (scripts/setup-openrouter.sh, new-config.md section 11).
+  "model": "openrouter/moonshotai/kimi-k3.1-pro",
+  "providers": {
+    "openrouter": {
+      "settings": { "baseURL": "http://127.0.0.1:9/folder-not-opened-to-openrouter" },
+      // Zero data retention on every request too, on top of the account's privacy setting
+      // (OpenRouter combines the two: a request can tighten the account, never loosen it).
+      "body": { "provider": { "zdr": true, "data_collection": "deny" } }
+    }
+  },
+
+  // Titles and summaries run as hidden agents: pin them to the cheap allowed model.
+  // The other hidden agent, compaction, uses the session's model.
+  "agents": {
+    "title": { "model": "openrouter/z-ai/glm-5.3-flash" },
+    "summary": { "model": "openrouter/z-ai/glm-5.3-flash" }
+  },
+
+  // Web search through your own SearXNG (plugin searxng.ts, installed by setup-openrouter.sh).
+  "websearch": { "provider": "searxng" },
+
+  // Policies are hard limits that a project cannot loosen: OpenCode evaluates the broader
+  // file last (https://opencode.ai/docs/policies). So they cannot close folders one by one
+  // (the address above does); they keep every other provider out, everywhere, including
+  // OpenCode's own free models.
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "openrouter", "effect": "allow" },
+    { "action": "websearch.use", "resource": "*", "effect": "deny" },
+    { "action": "websearch.use", "resource": "searxng", "effect": "allow" }
+  ],
+
   // Sessions are never uploaded to opencode.ai to be shared.
   "share": "disabled",
 
@@ -36,6 +73,89 @@
 
     // Reading or writing outside the folder you started OpenCode in asks first
     // (Claude Code does the same by default).
-    { "action": "external_directory", "resource": "*", "effect": "ask" }
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+
+    // No fetching of local addresses, so that a web page cannot send an agent to your
+    // router or servers: loopback, private ranges, link-local, Tailscale (100.64/10), IPv6
+    // loopback. The resource is the whole URL and "*" also matches "/", so each pattern
+    // starts at the scheme to stay on the host. An agent that allows webfetch must repeat
+    // these (the last matching rule wins). Not covered here: a public name that resolves to
+    // a local address, a redirect to one, and names ending in .local, .lan, .internal,
+    // .home.arpa or .ts.net, which a pattern cannot anchor on the host's end; the plugin
+    // guard.ts denies those names and odd spellings (user@host, IPv6 forms) by parsing the URL.
+    { "action": "webfetch", "resource": "http://localhost", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://localhost/*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://localhost:*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://[::1]", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://[::1]/*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://[::1]:*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://0.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://127.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://10.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://169.254.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://192.168.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://172.16.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://172.17.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://172.18.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://172.19.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://172.2?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://172.30.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://172.31.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.64.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.65.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.66.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.67.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.68.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.69.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.7?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.8?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.9?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.10?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.11?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.120.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.121.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.122.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.123.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.124.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.125.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.126.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "http://100.127.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://localhost", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://localhost/*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://localhost:*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://[::1]", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://[::1]/*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://[::1]:*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://0.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://127.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://10.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://169.254.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://192.168.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://172.16.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://172.17.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://172.18.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://172.19.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://172.2?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://172.30.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://172.31.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.64.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.65.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.66.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.67.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.68.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.69.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.7?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.8?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.9?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.10?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.11?.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.120.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.121.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.122.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.123.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.124.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.125.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.126.*", "effect": "deny" },
+    { "action": "webfetch", "resource": "https://100.127.*", "effect": "deny" }
   ]
 }
