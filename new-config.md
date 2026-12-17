@@ -638,10 +638,12 @@ OpenCode uses OpenRouter only, through its **EU endpoint**, and only in folders 
    ```
 
    *You should see:* `added` for the two plugins, `opencode.jsonc` and the three agents, then `ok ... keeps other folders closed`. A second run says `ok` everywhere. It installs:
-   - for every folder: the plugins `searxng.ts` (web search through your SearXNG, its address read at run time from `~/.config/homelab/env`) and `guard.ts` (no web fetch to local addresses);
+   - for every folder: the plugins `searxng.ts` (web search through your SearXNG, its address read at run time from `~/.config/homelab/env`), `guard.ts` (no web fetch to local addresses) and `tiny.ts` (`doc_read` and `python_run`, below);
    - in the folder: `opencode.jsonc`, which sets the EU endpoint, and three agents in `.opencode/agents/`. **lead** (Kimi) splits the question, sends one **scout** (DeepSeek) per sub-question, has the **critic** (GLM) check the draft, and writes the report in `outputs/`. Scouts and the critic search and read the web but cannot read your files or run commands; the lead reads the folder but has no web access and writes only in `outputs/`, `sessions/` and `memory/`. Titles and summaries use GLM Flash.
 
    A copy you edited is never overwritten: the script says `kept` and shows the `diff` to read.
+
+   **PDFs and Python run on the Tiny, never on the Mac.** OpenCode cannot read PDFs itself, and agent-written code must not run where your files are. `doc_read` (scout, critic) sends a public URL to the Tiny, which downloads the file itself (refusing any address of your network, redirects included), turns it into Markdown with Docling (tables, equations as LaTeX, OCR for scans, a small vision model for bad scans) and deletes it. `python_run` (lead only) runs a script there. Each job gets a fresh container with no network and strict limits, and jobs queue one at a time, so a 60-page paper takes several minutes and OpenCode shows its progress. They need the SSH host `agents-tiny` and its key (`scripts/new-device-keys.sh`, then `scripts/setup-homelab.sh`) and the Tiny's side, set up from your homelab guide.
 4. **Work:** `cd ~/ai/investigations && opencode`. The `lead` agent is selected.
 5. **Close a folder again:** delete its `opencode.jsonc` and `.opencode/agents/`.
 
