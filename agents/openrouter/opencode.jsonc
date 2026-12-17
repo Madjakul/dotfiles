@@ -10,5 +10,13 @@
       "settings": { "baseURL": "https://eu.openrouter.ai/api/v1" }
     }
   },
-  "default_agent": "lead"
+  "default_agent": "lead",
+  // Only lead, scout and critic here: OpenCode's own agents mix the shell with the web
+  // (build and plan allow everything; general and explore are subagents with a shell).
+  "agents": {
+    "build": { "disabled": true },
+    "plan": { "disabled": true },
+    "general": { "disabled": true },
+    "explore": { "disabled": true }
+  }
 }
