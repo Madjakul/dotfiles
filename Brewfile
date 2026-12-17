@@ -36,6 +36,7 @@ brew "neovim"
 brew "luarocks"
 brew "tree-sitter-cli" # nvim-treesitter builds parsers with it
 brew "lazygit"
+brew "shellcheck"     # checks the shell scripts of scripts/ (bash 3.2 on macOS)
 # Node for Copilot and Mason comes from mise (node = "lts"), not from here.
 
 # ====== Work ======
