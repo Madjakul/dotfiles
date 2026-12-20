@@ -658,7 +658,7 @@ OpenCode uses OpenRouter only, through its **EU endpoint**, and only in folders 
 
 *You should see:* OpenCode answering with the `lead` agent, and the requests in OpenRouter's *Activity* page with a cost of a few cents at most.
 
-Not covered: a web page whose public name points to a local address, or that redirects to one, can still be fetched. What `lead` reads goes to OpenRouter's EU endpoint, and it writes the briefs that scouts search the web with: it is told to put nothing private in them, but no rule enforces that. Keep unpublished papers, reviews and anything from your employer out of what you give it.
+Not covered: a web page whose public name points to a local address, or that redirects to one, can still be fetched. What `lead` reads goes to OpenRouter's EU endpoint, and it writes the briefs that scouts search the web with: it is told to put nothing private in them, but no rule enforces that. Keep reviews you write and anything from your employer out of what you give it. Your own unpublished papers are fine here (EU endpoint, zero data retention), but not in a brief.
 
 Claude stays in Claude Code. Through OpenRouter, Claude would be billed per token at API prices, and Anthropic does not allow its subscription in other programs.
 
@@ -701,7 +701,7 @@ llm models
 
 `llm models` lists the names to pass with `-m`. Upgrade it with `conda run -n llm pip install -U llm llm-anthropic llm-mistral llm-ollama`, which keeps the plugins.
 
-Unpublished results, papers you review and anything from your employer go to none of these.
+Papers you review and anything from your employer go to none of these. Your own unpublished work goes only to a provider whose data retention you have checked; a model run by Ollama stays on this computer.
 
 ### 12. The research stack
 
