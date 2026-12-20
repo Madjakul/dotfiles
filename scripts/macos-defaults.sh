@@ -41,6 +41,7 @@ d com.apple.finder _FXSortFoldersFirst bool true "folders before files, as on Li
 d com.apple.finder FXDefaultSearchScope string SCcf "search the current folder, not the whole Mac"
 d com.apple.finder FXEnableExtensionChangeWarning bool false "renaming .txt to .md does not ask"
 d com.apple.finder NewWindowTarget string PfHm "new windows open your home folder"
+d com.apple.finder QuitMenuItem bool true "Cmd-Q quits Finder (desktop icons go too, until you open it again)"
 d com.apple.desktopservices DSDontWriteNetworkStores bool true "no .DS_Store on SSHFS/SMB/NFS mounts"
 d com.apple.desktopservices DSDontWriteUSBStores bool true "no .DS_Store on the external SSD"
 

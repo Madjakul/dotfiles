@@ -21,8 +21,10 @@ font-thicken = false
 # from an outdated font are not a problem here (kitty needed symbol_map for this).
 
 # ====== Window ======
-# Amethyst tiles the windows: no title bar, a little padding.
-macos-titlebar-style = hidden
+# Amethyst tiles the windows. The title bar is the tab bar: Ghostty's tabs are native
+# macOS tabs, which need one (with `hidden`, Cmd-T opens a window instead of a tab).
+macos-titlebar-style = tabs
+macos-window-buttons = hidden
 window-padding-x = 6
 window-padding-y = 4
 window-padding-balance = true
@@ -32,9 +34,16 @@ quit-after-last-window-closed = true
 mouse-hide-while-typing = true
 cursor-style-blink = false
 
-# Tabs and splits: use tmux, not Ghostty's. Native macOS tabs confuse tiling window
-# managers (each tab can count as a window), and tmux sessions survive
-# closing the window and work the same over SSH.
+# Tabs: Cmd-T opens one, Cmd-W closes it, Cmd-1..8 go to it (Cmd-9: the last),
+# Ctrl-Tab / Ctrl-Shift-Tab and Cmd-Shift-Right / Left go to the next / previous.
+# (The default Cmd-Shift-[ and ] cannot be typed on AZERTY.)
+# For work that must survive closing the window, or over SSH: tmux.
+keybind = cmd+shift+arrow_right=next_tab
+keybind = cmd+shift+arrow_left=previous_tab
+
+# Cmd-Q closes this window and its tabs, not every Ghostty window. To quit
+# Ghostty itself: its menu > Quit Ghostty.
+keybind = cmd+q=close_window
 
 # ====== Keyboard ======
 # French AZERTY: the LEFT Option key acts as Alt (zsh Alt-., fzf Alt-c, Neovim <M-...>);
@@ -63,8 +72,8 @@ copy-on-select = none
 # ====== Shell integration ======
 # Default features (cursor shape, sudo, titles) stay on. The ssh-env and
 # ssh-terminfo features stay OFF: they wrap `ssh`, which the toolbox's
-# forced-command key must never go through. Install Ghostty's terminfo on a
-# server once instead (new-config.md, "Ghostty on your servers").
+# forced-command key must never go through. scripts/setup-homelab.sh sends
+# Ghostty's terminfo to the servers instead (new-config.md, "Ghostty on your servers").
 shell-integration = detect
 
 # ====== Updates ======

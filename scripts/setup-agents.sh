@@ -10,6 +10,7 @@
 #   ~/.agents/AGENTS.md            -> dotfiles/agents/AGENTS.md (the shared instructions)
 #   ~/.agents/skills/<name>        -> each skill, public or private
 #   ~/.claude/skills/<name>        -> the same skills, for Claude Code
+#   ~/.local/bin/studio            -> scripts/studio.py (makes files on the Tiny; skill: studio)
 #   ~/.codex/AGENTS.md             -> ~/.agents/AGENTS.md   (only if Codex is installed)
 #   ~/.config/opencode/AGENTS.md   -> ~/.agents/AGENTS.md   (only if OpenCode is installed)
 # and copies agents/opencode.jsonc to ~/.config/opencode/ if you have none.
@@ -90,6 +91,7 @@ valid_name() {
 echo "Instructions"
 [[ $dry -eq 1 ]] || mkdir -p "$HUB/skills"
 link "$DOTFILES/agents/AGENTS.md" "$HUB/AGENTS.md"
+link "$DOTFILES/scripts/studio.py" "$HOME/.local/bin/studio"
 
 if command -v codex &>/dev/null || [[ -d "$HOME/.codex" ]]; then
     link "$HUB/AGENTS.md" "$HOME/.codex/AGENTS.md"

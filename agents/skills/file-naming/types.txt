@@ -3,6 +3,7 @@
 # Add a word on purpose, here, never on the fly: retrieval works only if the
 # word for a kind of document is always the same.
 amendment       a change to a contract (avenant)
+bank-details    account details for transfers (RIB, IBAN)
 booking         a reservation: travel, hotel, venue
 certificate     a document that attests something (attestation, certificat)
 contract        a signed agreement: work, lease, insurance, phone (contrat)

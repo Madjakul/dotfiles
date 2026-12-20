@@ -298,7 +298,9 @@ if [[ -f "$HOME/.config/homelab/env" ]]; then
     check_file "$HOME/.ssh/config.d/homelab" "Homelab SSH hosts"
     check_symlink "$HOME/.config/zsh/homelab-tools.zsh" "Toolbox shortcuts"
     check_symlink "$HOME/.config/zsh/homelab.zsh" "hl command"
-    for k in pi tiny tools; do check_file "$HOME/.ssh/${k}_ed25519" "SSH key $k"; done
+    check_symlink "$HOME/.local/bin/studio" "studio command (scripts/setup-agents.sh)"
+    check_symlink "$HOME/.agents/skills/studio" "studio skill for agents"
+    for k in pi tiny tools agents; do check_file "$HOME/.ssh/${k}_ed25519" "SSH key $k"; done
     if command -v tailscale &>/dev/null || [[ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]]; then
         pass "Tailscale installed"
     else

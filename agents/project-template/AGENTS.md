@@ -13,7 +13,7 @@ What this project is for, and what "done" looks like, in a few sentences.
 - `memory/`: notes shared by every model that works here.
 
 ## Allowed providers
-Anthropic only.
+OpenRouter (EU endpoint, zero data retention only), Anthropic.
 
 ## Memory
 Read `memory/MEMORY.md` first. Record each durable decision in `memory/decisions.md` as one

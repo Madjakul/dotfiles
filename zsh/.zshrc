@@ -237,6 +237,8 @@ export PIP_CACHE_DIR="${PIP_CACHE_DIR:-$HOME/.cache/pip}"
 # ====== Agents ======
 # aiproj TOPIC: a folder in ~/ai shared by every model (new-config.md, section 11).
 alias aiproj='bash "${DOTFILES:-$HOME/dotfiles}/scripts/aiproj.sh"'
+# ocode [--add-dir DIR]...: OpenCode in a ~/ai project, with other folders open too.
+alias ocode='bash "${DOTFILES:-$HOME/dotfiles}/scripts/ocode.sh"'
 
 # ====== Homelab ======
 # Toolbox shortcuts (scrub, meta, tint, shrink, ocr, toolson) and `hl`.

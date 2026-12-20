@@ -23,7 +23,13 @@ request: keep it short.
 ## Files
 - Name and file documents with the file-naming skill: `DATE_issuer_type_subject.ext`,
   types from its list. Propose renames before making them.
-- Never open files under `~/Documents/40-admin/`.
+- Never open files under `~/Documents/40-admin/`, except in a folder of it that I gave you
+  for this session with `ocode --add-dir`.
+
+## Making files (decks, spreadsheets, documents, PDFs, web pages, 3D)
+- They are made on my home server, the Tiny, never with tools installed here: load the `studio`
+  skill, then run `studio` (OpenCode: the tool `studio_run`). It runs your script in a throwaway
+  container, brings the files to `outputs/` and leaves nothing there. Look at the previews first.
 
 ## Project folders
 - A project's `AGENTS.md` says what it is about. Propose changes to it; do not make them.

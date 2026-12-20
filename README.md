@@ -52,7 +52,7 @@ Never run `conda init`: `.zshrc` finds conda by itself, and `conda init` would w
 
 ### [Ghostty](https://ghostty.org) (macOS)
 
-Native macOS terminal with the same Gruvbox Material palette (soft background), RobotoMono Nerd Font, a drop-down terminal on <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd>, and the left Option key as Alt (the right one keeps typing AZERTY symbols). Tabs and splits are left to tmux.
+Native macOS terminal with the same Gruvbox Material palette (soft background), RobotoMono Nerd Font, a drop-down terminal on <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd>, and the left Option key as Alt (the right one keeps typing AZERTY symbols). <kbd>Cmd</kbd>+<kbd>T</kbd> opens tabs as in a browser; sessions that must survive are left to tmux.
 
 **Config:** [`.config/ghostty/`](./ghostty/.config/ghostty/)
 
@@ -120,10 +120,10 @@ Full IDE experience optimized for Python/ML research over SSHFS.
 
 ### Homelab
 
-`scripts/setup-homelab.sh` connects a laptop to the Pi and the Tiny: SSH hosts `pi`, `tiny`, `tools`, `tools-tiny` (and `pi-ts`/`tiny-ts` through Tailscale), key checks, Tailscale and DNS checks. The repository holds no address or domain: those live in `~/.config/homelab/env` (template: [`scripts/homelab.env.example`](./scripts/homelab.env.example)). It also links:
+`scripts/setup-homelab.sh` connects a laptop to the Pi and the Tiny: SSH hosts `pi`, `tiny`, `tools`, `tools-tiny`, `agents-tiny` (and `pi-ts`/`tiny-ts` through Tailscale), key checks, Tailscale and DNS checks, and your terminal's description (Ghostty or kitty) on both servers, so that pasted blocks arrive whole. The repository holds no address or domain: those live in `~/.config/homelab/env` (template: [`scripts/homelab.env.example`](./scripts/homelab.env.example)). Fill them in once; after a change, run the script again and the SSH hosts follow. It also links:
 
 - `~/.config/zsh/homelab-tools.zsh`: the toolbox shortcuts `scrub`, `meta`, `tint`, `shrink`, `ocr`, `toolson`
-- `~/.config/zsh/homelab.zsh`: `hl ps|logs|timers|failed|disk|kuma|bundle`, a look at both servers
+- `~/.config/zsh/homelab.zsh`: `hl ps|logs|timers|failed|disk|kuma|bundle|values`, a look at both servers
 
 With `OBSIDIAN_VAULT` set, Neovim also loads obsidian.nvim (<kbd>Leader</kbd><kbd>o</kbd><kbd>o</kbd> open, <kbd>o</kbd><kbd>s</kbd> search, <kbd>o</kbd><kbd>n</kbd> new, <kbd>o</kbd><kbd>t</kbd> today, <kbd>o</kbd><kbd>b</kbd> backlinks).
 
@@ -147,12 +147,14 @@ Zinit-managed plugins (syntax highlighting, autosuggestions, fzf-tab) with conda
 | `scripts/setup-keyboard-remap.sh` | macOS: PC keyboards get Caps Lock ⇄ Control and left Alt ⇄ Windows, AltGr untouched (login agent running `keyboard-remap.sh`) |
 | `scripts/setup-claude.sh` | Claude Code's `~/.claude/settings.json` and `CLAUDE.md` from `claude/` (merged; your own edits are never overwritten) |
 | `scripts/setup-agents.sh` | One set of instructions (`agents/AGENTS.md`) and skills (`agents/skills/`, plus your private repository) for Claude Code, OpenCode and Codex (`-n` to preview) |
-| `scripts/setup-openrouter.sh` | Opens one `~/ai/<topic>` folder to the OpenRouter research agents (lead, scout, critic), and installs the SearXNG, local-address and Tiny plugins (`doc_read`, `python_run` run on the Tiny); every other folder stays closed (`-n` to preview) |
+| `scripts/setup-openrouter.sh` | Opens one `~/ai/<topic>` folder to the OpenRouter research agents (lead, scout, critic), and installs the SearXNG, local-address and Tiny plugins (`doc_read`, `python_run`, `studio_run` run on the Tiny); every other folder stays closed (`-n` to preview) |
+| `scripts/ocode.sh` (alias `ocode`) | OpenCode in a `~/ai` project, plus other folders to read and write: `ocode --add-dir ~/ai/other` (like `claude --add-dir`). Opens the project to OpenRouter if needed |
+| `scripts/studio.py` (command `studio`) | Agents make decks, spreadsheets, documents, PDFs, web pages and 3D models on the Tiny, in a throwaway container: `studio -i data.csv build.py` brings the results to `outputs/` (skill: `agents/skills/studio`) |
 | `scripts/setup-rtk.sh` | rtk (shorter command output for agents): telemetry off, short recall store, hooks for Claude Code and OpenCode, pinned in Homebrew |
 | `scripts/aiproj.sh` | `aiproj TOPIC`: a project folder in `~/ai` with shared memory, used the same way by every model |
 | `scripts/new-device-keys.sh` | Give a new laptop its own homelab SSH keys |
 | `scripts/authorize-device.sh` | On a laptop the servers accept: authorize a new laptop's keys on the Pi and the Tiny |
-| `scripts/setup-homelab.sh` | SSH hosts, keys, Tailscale and DNS checks for the homelab (values in `~/.config/homelab/env`) |
+| `scripts/setup-homelab.sh` | SSH hosts, keys, terminal descriptions, Tailscale and DNS checks for the homelab (values in `~/.config/homelab/env`) |
 | `scripts/boot-cleanup.sh` | Purge old kernels from `/boot` (run before `apt upgrade` when it fills up) |
 | `scripts/setup-slurm.sh` | Bootstrap a SLURM server with Miniconda, cache dirs, and CLI tools |
 | `scripts/wipe.sh` | Clean wipe all configs, caches, and installations |

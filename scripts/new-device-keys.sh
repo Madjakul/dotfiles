@@ -4,7 +4,7 @@
 #   bash scripts/new-device-keys.sh
 #
 # Creates whichever of ~/.ssh/pi_ed25519, tiny_ed25519, tools_ed25519, agents_ed25519 is missing
-# (existing keys are never touched), then copies the three PUBLIC halves into
+# (existing keys are never touched), then copies the four PUBLIC halves into
 # ~/homelab-keys-HOSTNAME/. Send that folder to a laptop the servers already
 # accept (a USB stick, Proton Drive, a mail to yourself: public keys are not
 # secret) and run there:  bash scripts/authorize-device.sh homelab-keys-HOSTNAME
@@ -50,7 +50,7 @@ echo "Public keys copied to ${out/#$HOME/~}/:"
 for k in pi tiny tools agents; do ssh-keygen -l -f "$out/${k}_ed25519.pub"; done
 cat <<EOF
 
-Next, on a laptop the servers already accept (your Ubuntu laptop):
+Next, on a laptop the servers already accept:
   bash ~/dotfiles/scripts/authorize-device.sh ~/PATH/TO/homelab-keys-$host
 Then back here:  ssh pi true && echo "pi accepts this laptop"
 EOF

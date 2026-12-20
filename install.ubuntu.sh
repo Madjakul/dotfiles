@@ -231,6 +231,9 @@ fi
 step_msg "Linking dotfiles (conflicting files are backed up, not deleted)"
 DOTFILES="$HOME/dotfiles" bash "$HOME/dotfiles/scripts/stow-all.sh"
 
+# Instructions, skills and the `studio` command every coding agent shares
+bash "$HOME/dotfiles/scripts/setup-agents.sh" || warn_msg "scripts/setup-agents.sh reported a problem (run it again to read it)"
+
 # Copy tmuxifier layouts
 step_msg "Installing tmuxifier layouts"
 mkdir -p "$HOME/.tmuxifier/layouts"

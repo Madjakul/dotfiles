@@ -49,17 +49,23 @@ Three exceptions:
    10-thesis/  20-papers/  30-teaching/  40-admin/  90-archive/
 ~/Documents/40-admin/
    10-identity/  20-tax/  30-bank/  40-health/  50-housing/
-   60-work/  70-insurance/  90-archive/
+   60-work/  70-insurance/  80-finances/  85-education/  90-archive/
 ~/ai/<topic>/             agent projects: AGENTS.md, memory/, inputs/, outputs/, sessions/
 ~/Downloads/              an inbox, emptied regularly
 ```
 
 `90-archive/` holds whole folders that are finished, under their own names.
 
+In `40-admin/`, files sit directly in their category, with no subfolders: what a subfolder would
+say goes into the name. `80-finances/` holds balance sheets and income statements (account
+statements and bank details go to `30-bank/`); `85-education/` holds enrolment certificates,
+diplomas and transcripts.
+
 ## How to work
 
-1. Never open or read files under `~/Documents/40-admin/` (personal administration). There, work
-   from the file names and what the user tells you.
+1. Never open or read files under `~/Documents/40-admin/` (personal administration): there, work
+   from the file names and what the user tells you. Exception: a folder of it the user gave you
+   for this session (`ocode --add-dir`), which you may read.
 2. Propose before acting: a table `current name → new name → folder`, with every field you were
    not sure of marked `?`. Ask for the missing fields.
 3. Rename only after the user agrees, with `mv -n` (it never overwrites), one file per command,

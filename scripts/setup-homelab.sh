@@ -5,17 +5,23 @@
 # value; your username, addresses and domain live in ~/.config/homelab/env.
 #
 #   bash scripts/setup-homelab.sh -n    show what it would do, change nothing
-#   bash scripts/setup-homelab.sh       do it (safe to run again: it only adds)
+#   bash scripts/setup-homelab.sh       do it (safe to run again)
+#
+# An address, user or Tailscale name changed? Edit ~/.config/homelab/env, run this again:
+# the hosts below follow it.
 #
 # What it sets up (each line of its report says added, ok, CHECK or MISSING):
 #   ~/.config/homelab/env        created from the example on the first run, then it stops
 #   ~/.ssh, ~/.ssh/config.d      mode 700
 #   ~/.ssh/config                `Include config.d/*` as its first line
 #   ~/.ssh/config.d/homelab      Host pi, tiny, tools, tools-tiny, agents-tiny (+ pi-ts, tiny-ts):
-#                                only the blocks you don't have; yours are never edited
+#                                missing blocks are added; in existing ones only HostName, User
+#                                and HostKeyAlias follow the env file, any other line is yours
 #   ~/.ssh/config.d/00-macos     (macOS) key passphrases kept in the Keychain
 #   ~/.config/zsh/homelab*.zsh   linked from the repository (toolbox shortcuts, `hl`)
-# What it checks: the three keys, Tailscale, that your domain resolves to the Pi,
+#   on the Pi and the Tiny       the description (terminfo) of the terminals installed here, Ghostty
+#                                or kitty, in your ~/.terminfo there, when the server lacks it
+# What it checks: the four keys, Tailscale, that your domain resolves to the Pi,
 # and that `ssh pi` and `ssh tiny` answer. It ends with what only you can do.
 #
 # Written for the bash 3.2 that ships with macOS.
@@ -119,10 +125,28 @@ fi
 hl="$H/.ssh/config.d/homelab"
 [[ -f "$hl" ]] || run install -m 600 /dev/null "$hl"
 
+# sync_host NAME HOSTNAME USER [HOSTKEYALIAS]: print the file with that block's three
+# values taken from the env file. Only a block whose Host line names NAME alone.
+sync_host() {
+    awk -v n="$1" -v h="$2" -v u="$3" -v a="${4:-}" '
+        tolower($1) == "host" || tolower($1) == "match" { mine = (tolower($1) == "host" && NF == 2 && $2 == n) }
+        mine && tolower($1) == "hostname"               { sub(/[^ \t]+[ \t]*$/, h) }
+        mine && tolower($1) == "user"                   { sub(/[^ \t]+[ \t]*$/, u) }
+        mine && tolower($1) == "hostkeyalias" && a != "" { sub(/[^ \t]+[ \t]*$/, a) }
+        { print }' "$hl"
+}
+
 # add_host NAME HOSTNAME USER KEY COMMENT [HOSTKEYALIAS]
 add_host() {
+    local new
     if [[ -f "$hl" ]] && grep -qE "^[[:space:]]*Host[[:space:]]+(.*[[:space:]])?$1([[:space:]]|\$)" "$hl"; then
-        say ok "$(tilde "$hl"): Host $1 (yours, left as it is)"
+        new=$(sync_host "$1" "$2" "$3" "${6:-}")
+        if [[ "$new" == "$(cat "$hl")" ]]; then
+            say ok "$(tilde "$hl"): Host $1"
+        else
+            [[ $dry -eq 1 ]] || printf '%s\n' "$new" > "$hl"
+            say updated "$(tilde "$hl"): Host $1 -> $2 (ssh asks you to confirm a new address once)"
+        fi
         return
     fi
     if [[ $dry -eq 0 ]]; then
@@ -233,10 +257,45 @@ else
         add_todo "Local names: at home, guide 4.14 (nmcli, DNS $PI_HOST $TINY_HOST); away, tailscale set --accept-dns."
     fi
 fi
+# Terminal names (TERM) this laptop may send: from what is installed, because inside tmux
+# $TERM names tmux, not the terminal. A server that does not know the name gets no
+# bracketed paste in bash: a pasted block stops early and long lines arrive cut.
+terms=()
+add_term() {
+    [[ "$1" =~ ^[A-Za-z0-9._+-]+$ && "$1" != dumb && " ${terms[*]-} " != *" $1 "* ]] || return 0
+    terms+=("$1")
+}
+if [[ -d /Applications/Ghostty.app ]] || command -v ghostty &>/dev/null; then add_term xterm-ghostty; fi
+if [[ -d /Applications/kitty.app || -d "$H/.local/kitty.app" ]] || command -v kitty &>/dev/null; then add_term xterm-kitty; fi
+add_term "${TERM:-dumb}"
+
+# describe_term NAME: its description, looked up where the apps keep it (trailing : = then the default places)
+describe_term() {
+    TERMINFO_DIRS="/Applications/Ghostty.app/Contents/Resources/terminfo:/Applications/kitty.app/Contents/Resources/kitty/terminfo:$H/.local/kitty.app/lib/kitty/terminfo:" \
+        infocmp -x "$1" 2>/dev/null
+}
+
+# teach_terms HOST: give the server the descriptions it lacks (no sudo: your own ~/.terminfo there)
+teach_terms() {
+    local t desc unknown sent=0
+    unknown=$(ssh -o BatchMode=yes -o ConnectTimeout=5 "$1" \
+        "for t in ${terms[*]}; do infocmp \"\$t\" >/dev/null 2>&1 || echo \"\$t\"; done" </dev/null 2>/dev/null) || return 0
+    for t in ${terms[@]+"${terms[@]}"}; do
+        if [[ $'\n'"$unknown"$'\n' != *$'\n'"$t"$'\n'* ]]; then say ok "$1 knows $t"; continue; fi
+        if desc=$(describe_term "$t") && printf '%s\n' "$desc" | ssh -o BatchMode=yes -o ConnectTimeout=5 "$1" 'tic -x -' 2>/dev/null; then
+            say added "$1: $t (log out and in again there)"; sent=1
+        else
+            say CHECK "$1 does not know $t, and sending it failed (meanwhile: TERM=xterm-256color ssh $1)"
+        fi
+    done
+    [[ $sent -eq 0 ]] || add_todo "Programs run with sudo on $1 (sudo nano) look elsewhere: ssh -t $1 'sudo cp -r ~/.terminfo/. /etc/terminfo/'"
+}
+
 if [[ $dry -eq 0 ]]; then
     for h in pi tiny; do
         if ssh -o BatchMode=yes -o ConnectTimeout=5 "$h" true 2>/dev/null; then
             say ok "ssh $h"
+            teach_terms "$h"
         else
             say CHECK "ssh $h does not answer without a prompt (key passphrase? run: ssh $h)"
         fi

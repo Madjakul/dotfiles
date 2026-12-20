@@ -16,11 +16,11 @@ A working laptop is three things stacked on top of each other, and keeping them 
 
 | File | What is in it | Where it comes from |
 | --- | --- | --- |
-| `~/.ssh/pi_ed25519`, `tiny_ed25519`, `tools_ed25519` | This laptop's own keys to the Pi, the Tiny, the toolbox | Created on this laptop (section 6) |
+| `~/.ssh/pi_ed25519`, `tiny_ed25519`, `tools_ed25519`, `agents_ed25519` | This laptop's own keys to the Pi, the Tiny, the toolbox, the research agents' tools | Created on this laptop (section 6) |
 | `~/.ssh/id_rsa` and the other cluster keys | Your keys to the compute clusters | Your password manager, or the old laptop |
 | `~/.ssh/config` | The cluster hosts (`Host <cluster>`, jump hosts) | The old laptop |
 | `~/.local/bin/private_aliases` | `ANTHROPIC_API_KEY`, the VPN alias, `OBSIDIAN_VAULT` | The old laptop |
-| `~/.config/homelab/env` | Username, Pi and Tiny addresses, domain | Re-typed from the guide, section 2 |
+| `~/.config/homelab/env` | Username, addresses, domain: the one place they are written | Copied from the old laptop, or filled in again (the guide's section 2 says where to find each) |
 | Passwords | WebDAV (Zotero), Obsidian's Setup URI and passphrase, Forgejo token | Your password manager |
 
 **Before you wipe or leave the old laptop,** check that each row above exists somewhere other than that laptop. One gap on the current Ubuntu laptop: `~/.ssh/config` names a key `jz_rsa` for two of its hosts, but that file is not in `~/.ssh`. Find it, or plan to generate and register a new one.
@@ -137,27 +137,15 @@ If a step fails (a network hiccup during `brew bundle`, say), run the same comma
 **Why Ghostty here, and kitty still on Ubuntu.** Both are fast GPU terminals that speak the same modern protocols (kitty's keyboard and image protocols included), so Neovim, tmux and image previews behave the same. On a Mac, Ghostty is a native app: real macOS windows that Amethyst can tile, Secure Keyboard Entry, system fullscreen, and a built-in drop-down terminal. It also carries the Nerd Font icons itself, so the blank-box problem kitty needed `symbol_map` for cannot happen. Its configuration is `ghostty/.config/ghostty/config.ghostty`, commented line by line, with the same Gruvbox Material palette as kitty and Neovim.
 
 - **The drop-down terminal:** <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> anywhere, like <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> on Ubuntu. Press it again to hide it; its shell keeps running. It answers only while Ghostty is running, which is why Ghostty opens at login (section 5, step 4).
-- **Tabs and splits: tmux,** not Ghostty's. Ghostty's tabs are native macOS tabs, which tiling managers handle badly; tmux sessions also survive closing the window and work the same over SSH.
+- **Tabs:** <kbd>Cmd</kbd>+<kbd>T</kbd> opens one, <kbd>Cmd</kbd>+<kbd>W</kbd> closes it, <kbd>Cmd</kbd>+<kbd>1</kbd>…<kbd>8</kbd> go to it, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> or <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>→</kbd> goes to the next. They are native macOS tabs, so they need the title bar (`macos-titlebar-style = tabs`). <kbd>Cmd</kbd>+<kbd>Q</kbd> closes this window and its tabs, not every Ghostty window. tmux stays the tool for sessions that survive closing the window, and over SSH.
 - **AZERTY:** the **left** <kbd>Option</kbd> is Alt inside the terminal (zsh <kbd>Alt</kbd>+<kbd>.</kbd>, fzf <kbd>Alt</kbd>+<kbd>c</kbd>); the **right** <kbd>Option</kbd> still types `{ } [ ] | ~`.
 - **Reload the config:** <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>,</kbd>.
 
 Check the icons: `nvim ~/dotfiles/Brewfile`, then open the file tree (<kbd>Space</kbd> <kbd>e</kbd> <kbd>e</kbd>). Every file should have an icon.
 
-**Ghostty on your servers.** A terminal tells programs what it can do through a name (`xterm-ghostty`) that the server must know, as with kitty's `kitty-terminfo`. Without it, `nano` or `htop` on the Pi say *unknown terminal type*. Install the description once on each server:
+**Ghostty on your servers.** A terminal tells programs what it can do through a name (`xterm-ghostty`) that the server must know, as with kitty's `kitty-terminfo`. Without it, `nano` or `htop` on the Pi say *unknown terminal type*, and bash turns off *bracketed paste* (the terminal marking a paste as one piece): a pasted block stops after its first command, and long lines arrive cut. `scripts/setup-homelab.sh` (section 6) sends the description of each terminal installed on this laptop to the Pi and the Tiny when they lack it. It goes into your home folder there; the script ends with the one `sudo` line that also covers programs run with `sudo`. Log out and in again afterwards.
 
-```sh
-# On the Mac, in Ghostty
-infocmp -x xterm-ghostty > /tmp/xterm-ghostty.ti
-scp /tmp/xterm-ghostty.ti pi: && scp /tmp/xterm-ghostty.ti tiny:
-```
-
-```sh
-# On the Pi, then the same on the Tiny
-sudo tic -x -o /etc/terminfo ~/xterm-ghostty.ti && rm ~/xterm-ghostty.ti
-infocmp xterm-ghostty | sed -n 2p
-```
-
-*You should see:* a line starting with `xterm-ghostty|ghostty`. `/etc/terminfo` is where Debian looks first, so `sudo` sessions find it too. On a cluster without sudo: `infocmp -x xterm-ghostty | ssh CLUSTER -- tic -x -` installs it in your home there. In a hurry anywhere: `TERM=xterm-256color ssh HOST`.
+On a cluster, by hand, from Ghostty: `infocmp -x xterm-ghostty | ssh CLUSTER -- tic -x -`. In a hurry anywhere: `TERM=xterm-256color ssh HOST`.
 
 Ghostty's own SSH integration (which would do this automatically) stays **off** on purpose: it wraps the `ssh` command, and the toolbox's key must never go through a wrapper. The toolbox shortcuts call `command ssh` for the same reason.
 
@@ -245,6 +233,7 @@ With the mouse: drop a window on another to swap them, and drag the edge between
 **When something looks wrong.**
 
 - A window ignores Amethyst entirely (other windows move around it, the layout keys skip it): quit that app with <kbd>Cmd</kbd>+<kbd>Q</kbd> and open it again. This happens to a window that opened before Amethyst was ready, at login for instance (Ghostty did).
+- A closed window leaves its place empty: macOS 26 does not send the notice Amethyst waits for ([#1857](https://github.com/ianyh/Amethyst/issues/1857)). `bash ~/dotfiles/scripts/setup-mac-helper.sh` installs a small login helper that re-tiles at once; allow *mac-helper* in System Settings › Privacy & Security › **Accessibility**. Without it, <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Z</kbd> re-tiles by hand.
 - A window does not tile: it floats. Small windows and dialogs float by design, so do the apps in the file's `floating:` list (System Settings, Calculator, Archive Utility, Proton Pass, Cryptomator). <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>F</kbd> tiles it.
 - A change to `amethyst.yml` does not show after <kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>: quit Amethyst, run `defaults delete com.amethyst.Amethyst`, open it again. Its settings window would otherwise keep older values.
 - Prefer <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> to the green button's fullscreen: the green button gives the app a desktop of its own, outside your five.
@@ -261,20 +250,20 @@ With the mouse: drop a window on another to swap them, and drag the edge between
 bash ~/dotfiles/scripts/new-device-keys.sh
 ```
 
-It creates `~/.ssh/pi_ed25519`, `tiny_ed25519` and `tools_ed25519` (it never touches keys that exist), asks a passphrase for the first two, and copies the three **public** halves into `~/homelab-keys-<mac-name>/`. A public key is not secret: send that folder to the Ubuntu laptop by any means (a USB stick, Proton Drive, a mail to yourself).
+It creates `~/.ssh/pi_ed25519`, `tiny_ed25519`, `tools_ed25519` and `agents_ed25519` (it never touches keys that exist), asks a passphrase for the first two, and copies the four **public** halves into `~/homelab-keys-<mac-name>/`. A public key is not secret: send that folder to a laptop the servers already accept by any means (a USB stick, Proton Drive, a mail to yourself).
 
 ```sh
-# On the Ubuntu laptop, which the servers already accept
+# On a laptop the servers already accept
 cd ~/dotfiles && git pull
 bash scripts/authorize-device.sh -n ~/Downloads/homelab-keys-<mac-name>   # checks the three keys, sends nothing
 bash scripts/authorize-device.sh ~/Downloads/homelab-keys-<mac-name>
 ```
 
-It adds the Mac's login key on each server, and the toolbox key with its forced command for the `tools` user (it asks your server password for `sudo`, once per server). Every line is built from the `.pub` file, nothing is pasted, and running it twice adds nothing.
+It adds the Mac's login key on each server, and the toolbox key with its forced command for the `tools` user (it asks your server password for `sudo`, once per server). Every line is built from the `.pub` file, nothing is pasted, and running it twice adds nothing. The `agents` key is not its job: the Tiny's own installer adds it (the homelab guide, T13).
 
 *You should see:* `login key added` and `toolbox key: added`, for the Pi and the Tiny.
 
-Copy the two passphrases and the three private keys into Proton Pass too, for a reinstall of this same Mac. If the Mac is lost instead, delete its lines on the servers (the comment `homelab-pi`, `-tiny`, `-tools` with this Mac's name identifies them).
+Copy the two passphrases and the four private keys into Proton Pass too, for a reinstall of this same Mac. If the Mac is lost instead, delete its lines on the servers (the comment `homelab-pi`, `-tiny`, `-tools`, `-agents` with this Mac's name identifies them).
 
 #### Tailscale
 
@@ -287,14 +276,16 @@ Open Tailscale from Applications. Allow the VPN configuration and the system ext
 
 ```sh
 bash ~/dotfiles/scripts/setup-homelab.sh        # first run creates ~/.config/homelab/env and stops
-nvim ~/.config/homelab/env                      # your values (guide, section 2)
+nvim ~/.config/homelab/env                      # your values, once and only here
 bash ~/dotfiles/scripts/setup-homelab.sh        # does the work
 exec zsh
 ```
 
-It writes the SSH shortcuts `pi`, `tiny`, `tools`, `tools-tiny` into `~/.ssh/config.d/homelab` (never touching blocks you already have), tells SSH to keep passphrases in the macOS Keychain, checks the keys and Tailscale, and lists what is left. Fill in `PI_TS_NAME`/`TINY_TS_NAME` too: `ssh pi-ts` and `ssh tiny-ts` then reach your servers through Tailscale on any network, including a café whose own network also uses `192.168.1.x`.
+It writes the SSH shortcuts `pi`, `tiny`, `tools`, `tools-tiny`, `agents-tiny` into `~/.ssh/config.d/homelab`, tells SSH to keep passphrases in the macOS Keychain, checks the keys and Tailscale, and lists what is left. Fill in `PI_TS_NAME`/`TINY_TS_NAME` too: `ssh pi-ts` and `ssh tiny-ts` then reach your servers through Tailscale on any network, including a café whose own network also uses `192.168.1.x`.
 
-The first `ssh pi` asks you to confirm the server's fingerprint. Compare it with the Ubuntu laptop's record before typing `yes`: `ssh-keygen -lF <the Pi's address>` there prints the same `SHA256:` string.
+**When an address changes,** edit `~/.config/homelab/env` and run the script again: the shortcuts follow (`updated` in its report), and any other line you added to a block stays. `hl values` sets the same values in your shell, for the guide's command blocks; `hl values pi` and `hl values tiny` copy the file to the servers for the blocks you run there. The servers' own configuration does not follow by itself: the guide's table F4 lists where each address is written.
+
+The first `ssh pi` asks you to confirm the server's fingerprint. Compare it with the record of a laptop that already connects before typing `yes`: `ssh-keygen -lF <the Pi's address>` there prints the same `SHA256:` string.
 
 Load the passphrases into the Keychain once, ever:
 
@@ -307,7 +298,7 @@ ssh-add --apple-use-keychain ~/.ssh/pi_ed25519 ~/.ssh/tiny_ed25519
 *Check:*
 
 ```sh
-ssh pi hostname            # MyPi
+ssh pi hostname            # the Pi's host name
 hl ps                      # every container on both servers
 toolson tiny && meta any-photo.jpg; toolson pi
 ```
@@ -400,7 +391,7 @@ Three exceptions. In a folder that is itself a series (a course, the thesis chap
    10-thesis/  20-papers/  30-teaching/  40-admin/  90-archive/
 ~/Documents/40-admin/
    10-identity/  20-tax/  30-bank/  40-health/  50-housing/
-   60-work/  70-insurance/  90-archive/
+   60-work/  70-insurance/  80-finances/  85-education/  90-archive/
 ~/ai/              one folder per agent project (section 11)
 ~/Notes/postdoc/   the Obsidian vault (syncs through the Tiny)
 ~/Zotero/          Zotero's own data folder: never edit by hand
@@ -429,7 +420,7 @@ export FNAME_SELF="surname-firstname"
 
 *You should see:* `namecheck ~/Downloads` lists your downloads with their faults; `fname` on one of them proposes a name like `2026-12-03_edf_invoice_electricity.pdf`.
 
-Agents follow the same rule: the `file-naming` skill (section 11) gives it to Claude Code and OpenCode, and they never read the files in `40-admin`.
+Agents follow the same rule: the `file-naming` skill (section 11) gives it to Claude Code and OpenCode, and they never read the files in `40-admin`, unless you name a folder of it to `ocode --add-dir`.
 
 #### Zotero names its own PDFs
 
@@ -542,6 +533,7 @@ On the Mac, conversations are saved in plain text: Claude Code's under `~/.claud
 ~/.agents/skills/<name>        -> each skill, public or private      read by OpenCode and Codex
 ~/.claude/skills/<name>        -> the same skills                     read by Claude Code
 ~/.config/opencode/AGENTS.md   -> ~/.agents/AGENTS.md
+~/.local/bin/studio            -> dotfiles/scripts/studio.py         makes files on the Tiny
 ~/.codex/AGENTS.md             -> ~/.agents/AGENTS.md                 only if Codex is installed
 ```
 
@@ -551,7 +543,7 @@ On the Mac, conversations are saved in plain text: Claude Code's under `~/.claud
 
 | Where | What |
 | --- | --- |
-| `dotfiles/agents/skills/` (public) | Skills that say nothing about you: `file-naming` |
+| `dotfiles/agents/skills/` (public) | Skills that say nothing about you: `file-naming`, `studio` |
 | `~/code/agent-skills/skills/` (private) | Your voice, your rebuttal method, anything about your work or people |
 
 The private repository lives on Forgejo, and your clone in `~/code/agent-skills` is a complete copy with its whole history: the agents read the clone, so they keep working when the Tiny or Tailscale is down, and `git push` sends your changes once it is back. Create it once:
@@ -608,7 +600,7 @@ Four habits keep several models from confusing each other:
 
 1. **Write `AGENTS.md` yourself.** Agents propose changes to it; they do not make them.
 2. **Look at what they wrote.** After a session, `git -C ~/ai/homelab diff` shows every line an agent added to `memory/`; `git -C ~/ai/homelab commit -am "what was decided"` keeps it. A wrong "fact" written by one model is otherwise trusted by the next.
-3. **Choose the model by the folder.** Whatever runs in a folder can read it. The *Allowed providers* line of `AGENTS.md` reminds you which tool to start there: a folder holding your addresses or unpublished work stays with Claude Code.
+3. **Choose the model by the folder.** Whatever runs in a folder can read it. The *Allowed providers* line of `AGENTS.md` says which tools may run there. The template allows Claude Code and OpenRouter's EU endpoint with zero retention; write something stricter in a folder that needs it. No script checks this line.
 4. **Code projects** keep their own repository: start the agent in the repository, which gets its own `AGENTS.md`.
 
 | In Claude Code, to | Do |
@@ -644,12 +636,29 @@ OpenCode uses OpenRouter only, through its **EU endpoint**, and only in folders 
    A copy you edited is never overwritten: the script says `kept` and shows the `diff` to read.
 
    **PDFs and Python run on the Tiny, never on the Mac.** OpenCode cannot read PDFs itself, and agent-written code must not run where your files are. `doc_read` (scout, critic) sends a public URL to the Tiny, which downloads the file itself (refusing any address of your network, redirects included), turns it into Markdown with Docling (tables, equations as LaTeX, OCR for scans, a small vision model for bad scans) and deletes it. `python_run` (lead only) runs a script there. Each job gets a fresh container with no network and strict limits; two documents and two scripts run at once, within a fixed share of the Tiny (8 of its 12 CPU threads, 10 GB), and the rest wait in a queue. A 60-page paper takes about 4 minutes, and OpenCode shows its progress. They need the SSH host `agents-tiny` and its key (`scripts/new-device-keys.sh`, then `scripts/setup-homelab.sh`) and the Tiny's side, set up from your homelab guide.
-4. **Work:** `cd ~/ai/investigations && opencode`. The `lead` agent is selected.
+
+   **Files are made on the Tiny too**, as claude.ai does in its own sandbox: decks, spreadsheets, Word documents, PDFs, LaTeX, charts, web pages from React/JSX, 3D scenes, parts to print (STL, STEP), conversions. Ask for the file in plain words; the `studio` skill tells the agent how. It writes a script, `studio` (in OpenCode, the tool `studio_run`) sends it with the files it needs, a fresh container with no network runs it, the results land in the project's `outputs/`, and the Tiny keeps nothing. The agent also gets pictures of the result, to check it before handing it over. An existing file is never replaced unless the agent asks for it (`--force`): the new one is called `_v02`. Keys, `.env` files and `~/Documents/40-admin` are never sent.
+4. **Work:** `ocode`, in any project of `~/ai`. It opens the project if step 3 was not done for it, then starts OpenCode with the `lead` agent. To let it read **and write** in other folders too, for that launch only:
+
+   ```sh
+   cd ~/ai/investigations
+   ocode --add-dir ~/ai/library --add-dir ~/code/some-repo
+   ```
+
+   *You should see:* `project:`, then one `added: ... (read and write)` line per folder, then OpenCode. Name the folder in your request: *"write the report in ~/ai/library/outputs"*. Nothing to configure for a new folder. `ocode -n ...` shows the rules and starts nothing; any other option goes to `opencode` (`ocode --continue`).
+
+   Whatever you add, the agent cannot read keys or `.env` files, and cannot write in `.git`, agent settings or an `AGENTS.md`. A folder that contains such a place (your home) is refused. `~/Documents/40-admin` opens only when you name it, or better, one folder in it (`--add-dir ~/Documents/40-admin/40-health`); adding `~/Documents` is refused.
+
+   | To keep a conversation | Do |
+   | --- | --- |
+   | As a document | `/export` opens it in your editor as Markdown: `:w ~/ai/TOPIC/sessions/NAME.md` |
+   | Complete, as JSON | `opencode session list`, then `opencode session export ID > sessions/NAME.json` |
+   | As a summary | Ask for it, and say in which folder |
 5. **Close a folder again:** delete its `opencode.jsonc` and `.opencode/agents/`.
 
 *You should see:* OpenCode answering with the `lead` agent, and the requests in OpenRouter's *Activity* page with a cost of a few cents at most.
 
-Not covered: a web page whose public name points to a local address, or that redirects to one, can still be fetched. Keep personal files, unpublished work and anything from your employer out of these folders: what the agents read may end up in web searches.
+Not covered: a web page whose public name points to a local address, or that redirects to one, can still be fetched. What `lead` reads goes to OpenRouter's EU endpoint, and it writes the briefs that scouts search the web with: it is told to put nothing private in them, but no rule enforces that. Keep unpublished papers, reviews and anything from your employer out of what you give it.
 
 Claude stays in Claude Code. Through OpenRouter, Claude would be billed per token at API prices, and Anthropic does not allow its subscription in other programs.
 
@@ -738,7 +747,7 @@ Most of this is already done by the installer or by section 0. The rest:
 - [ ] **A lock you will actually use:** System Settings › Desktop & Dock › Hot Corners… › bottom right: *Lock Screen*. Or <kbd>Ctrl</kbd>+<kbd>Cmd</kbd>+<kbd>Q</kbd>.
 - [ ] **On untrusted Wi-Fi:** in the Tailscale menu, *Exit Node* › the Pi. All your traffic then leaves through home, encrypted. ProtonVPN and Tailscale both want the default route and DNS, so running both at once is unreliable; use one or the other.
 - [ ] **Bluetooth, sharing:** System Settings › General › Sharing: everything off unless you use it.
-- [ ] **Claude Code and OpenCode** cannot read your keys, env files or `40-admin` (section 11).
+- [ ] **Claude Code and OpenCode** cannot read your keys or env files, nor `40-admin` unless you give it to `ocode` (section 11).
 
 Lockdown Mode is for people targeted by spyware; it would break too much for no gain here.
 
@@ -831,9 +840,10 @@ In Spotlight's actions (<kbd>Cmd</kbd>+<kbd>3</kbd>), *Add Quick Keys* gives any
 | <kbd>Cmd</kbd>+<kbd>↑</kbd> / <kbd>Cmd</kbd>+<kbd>↓</kbd> | parent folder / open |
 | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>C</kbd> | copy the selected file's full path |
 | <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd> | show / hide hidden files |
-| <kbd>Cmd</kbd>+<kbd>⌫</kbd> | move to the Bin |
+| <kbd>Suppr</kbd> (<kbd>Fn</kbd>+<kbd>⌫</kbd> on the MacBook) | move to the Trash, like <kbd>Cmd</kbd>+<kbd>⌫</kbd> (needs *mac-helper*, section 5; while you edit a name it deletes text) |
+| <kbd>Cmd</kbd>+<kbd>Q</kbd> | quit Finder; its Dock icon opens it again |
 
-**Ghostty:** <kbd>Cmd</kbd>+<kbd>N</kbd> new window, <kbd>Cmd</kbd>+<kbd>F</kbd> search the scrollback, <kbd>Cmd</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> font size, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>,</kbd> reload the config. Inside, tmux and Neovim keep every binding you know.
+**Ghostty:** <kbd>Cmd</kbd>+<kbd>N</kbd> new window, <kbd>Cmd</kbd>+<kbd>T</kbd> new tab, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> previous / next tab, <kbd>Cmd</kbd>+<kbd>W</kbd> close the tab, <kbd>Cmd</kbd>+<kbd>Q</kbd> close the window, <kbd>Cmd</kbd>+<kbd>F</kbd> search the scrollback, <kbd>Cmd</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> font size, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>,</kbd> reload the config. Inside, tmux and Neovim keep every binding you know.
 
 ---
 
