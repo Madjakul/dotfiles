@@ -42,4 +42,4 @@ request: keep it short.
 - Read or print private keys, tokens, `.env` files, `~/.local/bin/private_aliases`,
   `~/.config/homelab/env`.
 - Paste key material into a command: build `authorized_keys` lines from `.pub` files.
-- Send unpublished papers, reviews, or anything from my employer to any model or tool.
+- Send reviews I write, or anything from my employer, to any model or tool.
