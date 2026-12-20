@@ -972,7 +972,7 @@ conda env list
 softwareupdate -l
 ```
 
-Line by line: every tool and app Homebrew owns; what is installed but not in the Brewfile (a list, nothing removed); old versions and caches; Node, Ruby and the rest within the versions you asked for; whether rtk has a new version (below); Rust; conda itself; your environments, to remove dead projects with `crm NAME`; pending macOS updates. Then open `nvim` and run `:Lazy sync` and `:Mason`.
+Line by line: every tool and app Homebrew owns; what is installed but not in the Brewfile (a list, nothing removed); old versions and caches; Node, Ruby and the rest within the versions mise is set to; whether rtk has a new version (below); Rust; conda itself; your environments, to remove dead projects with `crm NAME`; pending macOS updates. Then open `nvim` and run `:Lazy sync` and `:Mason`.
 
 rtk is pinned (section 11): when `brew outdated rtk` lists a new version, read its release notes on GitHub, then `brew unpin rtk && brew upgrade rtk && brew pin rtk`.
 

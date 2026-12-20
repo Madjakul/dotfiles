@@ -5,7 +5,7 @@
 // and about:config. To give a pref back to Settings: delete its line here, rerun
 // the script, restart Firefox.
 //
-// What this deliberately does NOT do (the friction you asked to avoid):
+// What this deliberately does NOT do (to avoid friction):
 //   - it keeps cookies and history, so you stay logged in;
 //   - it restores your tabs at every start;
 //   - it does not turn on resistFingerprinting (RFP), which breaks sites, time
